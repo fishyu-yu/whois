@@ -33,8 +33,8 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" title="切换主题" className="relative text-muted-foreground hover:text-foreground">
-          <Sun aria-hidden="true" className="size-5 rotate-0 opacity-100 transition-[transform,opacity] duration-150 dark:-rotate-90 dark:opacity-0" />
-          <Moon aria-hidden="true" className="absolute size-5 rotate-90 opacity-0 transition-[transform,opacity] duration-150 dark:rotate-0 dark:opacity-100" />
+          <Sun aria-hidden="true" strokeWidth={1.65} className="size-4 dark:hidden" />
+          <Moon aria-hidden="true" strokeWidth={1.65} className="hidden size-4 dark:block" />
           <span className="sr-only">切换主题</span>
         </Button>
       </DropdownMenuTrigger>

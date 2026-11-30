@@ -2,6 +2,13 @@ import { defineConfig } from '@playwright/test'
 
 const baseURL = process.env.E2E_BASE_URL || 'http://localhost:3002'
 
+const projectUse = (width: number, colorScheme: 'light' | 'dark') => ({
+  viewport: { width, height: 900 },
+  colorScheme,
+  // The application no longer uses OS dark mode on a fresh visit.
+  storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'theme', value: colorScheme }] }] },
+})
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: '.local/playwright-results',
@@ -15,13 +22,13 @@ export default defineConfig({
   },
   projects: [
     ...[320, 390, 768, 1440].flatMap(width => (['light', 'dark'] as const).map(colorScheme => ({
-      name: `${width}-${colorScheme}`, use: { viewport: { width, height: 900 }, colorScheme },
+      name: `${width}-${colorScheme}`, use: projectUse(width, colorScheme),
     }))),
     // Keep the full existing regression matrix, and add the remaining requested
     // visual widths without repeating expensive PNG exports at every size.
     ...[360, 1024, 1920].flatMap(width => (['light', 'dark'] as const).map(colorScheme => ({
       name: `${width}-${colorScheme}`, testMatch: '**/ui.spec.ts', grep: /responsive visual audit/,
-      use: { viewport: { width, height: 900 }, colorScheme },
+      use: projectUse(width, colorScheme),
     }))),
   ],
   webServer: {

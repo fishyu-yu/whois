@@ -10,7 +10,7 @@ import { WhoisForm } from "@/components/whois-form"
 import { LayoutWrapper } from "@/components/layout-wrapper"
 import { Header } from "@/components/header"
 import { HistoryPanel, type HistoryItem } from "@/components/history-panel"
-import { ArrowUpRight, Clock3, Globe2, History, Loader2, Network, Radar, Route, Search } from "lucide-react"
+import { ChevronRight, Loader2 } from "lucide-react"
 import { detectQueryType } from "@/lib/query-utils"
 import { normalizeQueryInput, queryFromPath, queryPath } from "@/lib/query-path"
 
@@ -23,28 +23,14 @@ interface WhoisData {
 
 const HISTORY_STORAGE_KEY = "whois_history"
 const WhoisResult = dynamic(() => import("@/components/whois-result").then(module => module.WhoisResult), {
-  loading: () => <p role="status" className="mx-auto max-w-5xl rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">正在准备查询结果…</p>,
+  loading: () => <p role="status" className="mx-auto max-w-xl text-sm text-muted-foreground">正在准备查询结果…</p>,
 })
 
 const examples = [
-  { value: 'porkbun.com', type: 'domain', title: '域名', hint: '注册商、到期时间与报价', Icon: Globe2 },
-  { value: '8.8.8.8', type: 'ip', title: 'IP / CIDR', hint: '地址范围与所属组织', Icon: Network },
-  { value: 'AS15169', type: 'asn', title: 'ASN', hint: '自治系统注册信息', Icon: Route },
+  { value: 'baidu.com', type: 'domain' },
+  { value: '8.8.8.8', type: 'ip' },
+  { value: 'AS15169', type: 'asn' },
 ]
-
-function HistoryRow({ item, onSelect }: { item: HistoryItem; onSelect: () => void }) {
-  return <button className="history-row" type="button" onClick={onSelect}>
-    <span className="min-w-0"><span className="block truncate font-semibold">{item.query}</span><span className="text-xs text-muted-foreground">{item.type === 'domain' ? '域名' : item.type.toUpperCase()}</span></span>
-    <span className="shrink-0 text-xs text-muted-foreground">{new Date(item.timestamp).toLocaleDateString('zh-CN')}</span>
-  </button>
-}
-function HistoryEmpty() {
-  return <div className="history-empty">
-    <History size={26} strokeWidth={1.5} aria-hidden="true" />
-    <p className="mt-3 text-sm font-medium text-foreground">暂无查询记录</p>
-    <p className="mt-1 text-xs text-muted-foreground">查询后，你可以在这里再次打开结果。</p>
-  </div>
-}
 
 export function QueryPage() {
   const pathname = usePathname()
@@ -171,39 +157,40 @@ export function QueryPage() {
 
   return <LayoutWrapper>
     <Header onHistoryClick={openHistory} />
-    <main id="main-content" className="page-width flex-1 py-5 sm:py-8 lg:py-10">
-      <section className={isCompact ? 'search-strip' : 'survey-hero'} aria-label="注册信息查询">
-        {!isCompact && <>
-          <div className="hero-map" aria-hidden="true" />
-          <div className="hero-intro">
-            <span className="protocol-label"><Radar size={15} /> RDAP 优先</span>
-            <h1>Whois 查询</h1>
-            <p>查询域名、IP 与自治系统的注册信息，<br className="hidden sm:block" />按域名当前注册商查看参考报价。</p>
-          </div>
-        </>}
-        <div className="search-position"><WhoisForm onSubmit={handleQuery} loading={loading} defaultValue={activeQuery} /></div>
+    <main id="main-content" className={isCompact ? 'page-width flex-1 scroll-mt-13 py-6 sm:py-8' : 'mx-auto w-full max-w-2xl flex-1 scroll-mt-13 px-4 pb-16 pt-20 sm:px-6 sm:pt-28'}>
+      <section aria-label="注册信息查询" className="mx-auto w-full max-w-xl">
+        {!isCompact && <div className="mb-8 text-center">
+          <h1 className="font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-5xl">Whois 查询</h1>
+          <p className="mx-auto mt-4 max-w-sm text-[17px] leading-relaxed text-balance text-quiet sm:max-w-none">查询域名、IP 与自治系统信息，实时获取参考报价。</p>
+        </div>}
+        <WhoisForm onSubmit={handleQuery} loading={loading} defaultValue={activeQuery} />
+        {!isCompact && <div role="group" aria-label="查询示例" className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 font-mono text-[13px] text-quiet">
+          <span>示例：</span>
+          {examples.map(({ value, type }, index) => (
+            <span key={value} className="inline-flex items-center gap-1.5">
+              {index > 0 && <span aria-hidden="true">·</span>}
+              <button type="button" className="min-h-8 rounded-sm px-0.5 hover:text-foreground focus-visible:text-foreground" onClick={() => void handleQuery(value, type)}>{value}</button>
+            </span>
+          ))}
+        </div>}
       </section>
-      {!isCompact && <div className="home-sections">
-        <section aria-labelledby="examples-title">
-          <h2 id="examples-title" className="section-heading"><Search />查询示例</h2>
-          <div className="example-list">{examples.map(({ value, title, type, Icon, hint }) =>
-            <button type="button" key={value} className="example-row" aria-label={value} onClick={() => void handleQuery(value, type)}>
-              <span className="example-icon"><Icon size={19} strokeWidth={1.7} /></span>
-              <span className="min-w-0 flex-1"><span className="flex items-baseline gap-2"><strong>{value}</strong><small>{title}</small></span><span className="block text-xs text-muted-foreground">{hint}</span></span>
-              <ArrowUpRight size={16} className="text-muted-foreground" />
-            </button>)}
-          </div>
-        </section>
-        <section aria-labelledby="recent-title">
-          <div className="flex items-center justify-between gap-2"><h2 id="recent-title" className="section-heading"><Clock3 />最近查询</h2>
-            <button type="button" onClick={openHistory} className="text-xs font-medium text-primary hover:underline">查看历史</button>
-          </div>
-          {history.length ? <div className="example-list">{history.slice(0, 3).map(item => <HistoryRow key={item.query} item={item} onSelect={() => reopen(item)} />)}</div> : <HistoryEmpty />}
-          <p className="mt-3 text-xs text-muted-foreground">仅在此设备保存最近 20 条记录。</p>
-        </section>
-      </div>}
-      {loading && <div role="status" className="quiet-surface mt-5 flex items-center gap-4 rounded-xl p-6"><Loader2 size={22} className="animate-spin text-primary" /><span className="min-w-0 break-all">正在查询 <strong>{activeQuery}</strong></span></div>}
-      {!loading && currentResult && <WhoisResult key={`${currentResult.query}-${currentResult.timestamp}`} data={currentResult} />}
+      {!isCompact && <section aria-labelledby="recent-title" className="mx-auto mt-16 w-full max-w-xl">
+        <h2 id="recent-title" className="text-center text-sm font-medium">最近查询</h2>
+        {history.length ? <ul className="mt-3">
+          {history.slice(0, 3).map(item => {
+            const date = new Date(item.timestamp)
+            return <li key={`${item.type}-${item.query}`} className="border-b border-hairline">
+              <button type="button" onClick={() => reopen(item)} className="group flex min-h-12 w-full items-center gap-2 px-1 py-2 text-left focus-visible:outline-offset-[-2px] sm:gap-3">
+                <span className="min-w-0 flex-1 font-mono text-sm wrap-anywhere">{item.query}</span>
+                {!Number.isNaN(date.valueOf()) && <time dateTime={item.timestamp} className="shrink-0 text-xs text-quiet tabular-nums">{date.toLocaleDateString('zh-CN')}</time>}
+                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-quiet opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity" />
+              </button>
+            </li>
+          })}
+        </ul> : <p className="mt-4 text-center text-[13px] text-quiet">暂无查询记录</p>}
+      </section>}
+      {loading && <p role="status" className="mx-auto mt-5 flex max-w-xl items-center gap-2 text-sm text-muted-foreground wrap-anywhere"><Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" /><span>正在查询 {activeQuery}</span></p>}
+      {!loading && currentResult && <div className="mt-6"><WhoisResult key={`${currentResult.query}-${currentResult.timestamp}`} data={currentResult} /></div>}
     </main>
     <HistoryPanel open={showHistory} onClose={() => setShowHistory(false)} history={history} activeQuery={activeQuery} onSelect={reopen} />
   </LayoutWrapper>

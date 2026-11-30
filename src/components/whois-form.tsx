@@ -10,7 +10,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { Search, Loader2, AlertCircle, CornerDownLeft } from "lucide-react"
+import { Search, AlertCircle } from "lucide-react"
 import { detectQueryType } from "@/lib/query-utils"
 import { normalizeQueryInput } from "@/lib/query-path"
 import { validateDomain } from "@/lib/domain-utils"
@@ -37,7 +37,6 @@ export function WhoisForm({ onSubmit, loading, defaultValue }: WhoisFormProps) {
   const isValid = hasQuery && detectedType !== "unknown"
   const showError = hasQuery && !isValid && !isComposing
 
-
   useEffect(() => {
     if (defaultValue !== undefined) setQuery(defaultValue)
   }, [defaultValue])
@@ -62,7 +61,11 @@ export function WhoisForm({ onSubmit, loading, defaultValue }: WhoisFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (composingRef.current || !isValid) return
+    if (composingRef.current) return
+    if (!isValid) {
+      inputRef.current?.focus()
+      return
+    }
     onSubmit(normalizedQuery, detectedType, "auto")
   }
 
@@ -70,19 +73,19 @@ export function WhoisForm({ onSubmit, loading, defaultValue }: WhoisFormProps) {
     <form role="search" aria-busy={loading} onSubmit={handleSubmit}>
       <label htmlFor="whois-query" className="sr-only">域名、IP 或 ASN</label>
       <div className="query-input" data-invalid={showError || undefined}>
-        <Search aria-hidden="true" className="size-5 shrink-0" />
+        <Search aria-hidden="true" strokeWidth={1.65} className="size-5 shrink-0" />
         <input id="whois-query" type="text" ref={inputRef} aria-keyshortcuts="/ Control+k Meta+k"
           onCompositionStart={() => { composingRef.current = true; setIsComposing(true) }}
           onCompositionEnd={() => { composingRef.current = false; setIsComposing(false) }}
           onKeyDown={event => { if (event.key === "Enter" && (composingRef.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault() }} value={query} onChange={event => setQuery(event.target.value)}
           aria-invalid={showError} aria-describedby={showError ? 'query-error' : isNormalizedSubdomain ? 'query-domain-hint' : undefined}
-          placeholder="输入域名、IP 地址或 ASN" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-          className="h-12 min-w-0 flex-1 bg-transparent text-base outline-none" />
-        <button type="submit" aria-label="开始查询" disabled={!isValid || isComposing} className="query-submit">
-          查询 {loading ? <Loader2 className="size-4 animate-spin" /> : <CornerDownLeft className="hidden size-4 sm:inline" />}
+          placeholder="输入域名、IP 或 ASN" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base" />
+        <button type="submit" aria-label="开始查询" disabled={showError || isComposing} className="query-submit">
+          查询
         </button>
       </div>
-      {showError && <p id="query-error" role="alert" className="input-note"><AlertCircle size={15} />请输入有效的域名、IP / CIDR 或 ASN（1–4294967295）。</p>}
+      {showError && <p id="query-error" role="alert" className="input-note"><AlertCircle size={15} aria-hidden="true" />请输入有效的域名、IP / CIDR 或 ASN（1–4294967295）。</p>}
       {isNormalizedSubdomain && <p id="query-domain-hint" aria-live="polite" className="input-note">将查询注册域名 {normalizedQuery}（已自动移除子域名）</p>}
     </form>
   )

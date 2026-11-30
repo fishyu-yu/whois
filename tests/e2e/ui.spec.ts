@@ -29,6 +29,54 @@ test.beforeEach(async ({ page }) => {
   await mockWhoisApi(page)
 })
 
+test.describe('首次访问', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test('首次访问默认浅色，并记住手动选择的深色', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveClass('light')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await page.getByRole('button', { name: '切换主题' }).click()
+    await page.getByRole('menuitem', { name: '深色' }).click()
+    await expect(page.locator('html')).toHaveClass('dark')
+    await page.reload()
+    await expect(page.locator('html')).toHaveClass('dark')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 20, 21)')
+  })
+})
+
+test('Spotlight 示例可查询，最近查询保留顺序并可重新打开', async ({ page }, testInfo) => {
+  await page.goto('/')
+  const recent = page.getByRole('region', { name: '最近查询' })
+  const examples = page.getByRole('group', { name: '查询示例' })
+  await expect(recent).toContainText('暂无查询记录')
+  const submit = page.getByRole('button', { name: '开始查询' })
+  await submit.click()
+  await expect(page.getByRole('textbox', { name: inputName })).toBeFocused()
+  await expect(page).toHaveURL('/')
+
+  const queries = ['baidu.com', '8.8.8.8', 'AS15169']
+  for (const query of queries) {
+    await examples.getByRole('button', { name: query, exact: true }).click()
+    await expect(page.getByRole('heading', { name: query, exact: true })).toBeVisible()
+    await expect(page).toHaveURL(`/${query}`)
+    await page.goBack()
+    await expect(recent.getByRole('button', { name: query })).toBeVisible()
+  }
+  await page.reload()
+  await expect(recent.getByRole('listitem')).toHaveCount(3)
+  const rows = recent.getByRole('button')
+  for (const [index, query] of [...queries].reverse().entries()) {
+    await expect(rows.nth(index)).toContainText(query)
+  }
+  await expect(recent.locator('time[datetime]')).toHaveCount(3)
+  await noOverflow(page)
+  await page.screenshot({ path: testInfo.outputPath('home-recent.png'), fullPage: true, animations: 'disabled' })
+  await rows.last().click()
+  await expect(page.getByRole('heading', { name: 'baidu.com', exact: true })).toBeVisible()
+})
+
 test('responsive visual audit of home, long IPv6 results and expanded data', async ({ page }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
