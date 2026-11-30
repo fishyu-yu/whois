@@ -25,6 +25,7 @@ export function whoisResponse(input: string) {
 }
 
 export async function mockWhoisApi(page: Page) {
+  await page.route('**/api/pricing', route => route.fulfill({ json: { quote: null } }))
   await page.route('**/api/whois', async route => {
     const { query } = route.request().postDataJSON()
     if (query === '8.8.4.4') {

@@ -27,7 +27,7 @@ export function HistoryPanel({ open, onClose, history, activeQuery, onSelect }: 
     const dialog = dialogRef.current
     if (!dialog) return
     if (!open) { if (dialog.open) dialog.close(); return }
-    const trigger = document.querySelector<HTMLButtonElement>('button[aria-controls="history-panel"]')
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     dialog.showModal()
     document.body.style.overflow = "hidden"

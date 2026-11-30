@@ -1,8 +1,9 @@
-const CACHE_NAME = 'whois-tool-v3-brand';
+const CACHE_NAME = 'whois-tool-v4-survey';
 const urlsToCache = [
   '/',
   '/manifest.json',
   '/logo.svg',
+  '/whale-survey.svg',
   '/apple-touch-icon.png',
   '/icon-192.png',
   '/icon-512.png',

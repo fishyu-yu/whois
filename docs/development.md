@@ -150,4 +150,4 @@ npm run test:networks -- --sources auto,rdap,whois --base http://localhost:3000
 | `scripts/` | 国别域名与网络资源的实网检查脚本 |
 | `docs/` | API、开发部署说明及有日期的验收记录 |
 
-生产与 Cloudflare beta 部署步骤见[部署说明](deployment.md)。
+Node.js 运行方式与 EdgeOne 上线检查见[部署说明](deployment.md)。

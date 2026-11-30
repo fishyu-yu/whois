@@ -21,6 +21,7 @@
 | --- | --- |
 | 域名查询 | 支持通用域名、国别域名和中文域名，自动转换 IDN/Punycode |
 | 注册域名识别 | 按公共后缀规则移除子域名，保留 `co.uk`、`edu.kg` 等多级后缀 |
+| 注册商报价 | 仅显示 Nazhumi 中与注册商和完整后缀同时匹配的注册、续费、转入标准价 |
 | 网络查询 | 支持 IPv4、IPv6、CIDR 和 ASN，覆盖五大区域互联网注册机构 |
 | 双协议查询 | 优先 RDAP，不可用时回退 TCP WHOIS；API 可指定数据源 |
 | 结果阅读 | 展示结构化字段和实际来源，详情与原始数据可独立展开 |
@@ -29,6 +30,10 @@
 
 网络结果反映资源的注册与分配信息，不代表 IP 的实时地理位置或 BGP 路由。
 可查询字段取决于注册机构公开的数据，部分联系人信息可能被隐去。
+
+域名结果单独加载 [Nazhumi 域名比价](https://www.nazhumi.com/) 的标准报价，
+保留来源币种，不是域名估值。无法唯一识别注册商或没有对应后缀时不显示金额；
+不会借用其他注册商的低价。
 
 ## 快速开始
 
@@ -95,16 +100,7 @@ Content-Type: application/json
 
 ## 部署
 
-应用包含服务端查询 API，需要可运行服务端代码的环境。
-标准部署使用 Node.js；仓库另提供
-OpenNext / Cloudflare Workers 配置，用于 `beta` 分支部署。
-
-| 方式 | 构建与运行 | 适用说明 |
-| --- | --- | --- |
-| Node.js | `npm run build` → `npm start` | 自行托管或支持 Node.js 的平台，需允许 TCP 43 出站 |
-| Cloudflare beta | 见部署指南 | OpenNext / `nodejs_compat`，需验证 WHOIS 出站 |
-
-Node.js 生产运行：
+生产站点托管在 EdgeOne。应用包含服务端查询 API，自行托管时可用 Node.js 运行：
 
 ```bash
 npm ci
@@ -112,7 +108,7 @@ npm run build
 npm start
 ```
 
-发布前的检查、Cloudflare 配置与自动部署步骤见 [部署指南](docs/deployment.md)。
+发布前的网络要求与上线检查见 [部署指南](docs/deployment.md)。
 GitHub 仓库默认分支为 `master`，现有网站入口为 [whois.f1shyu.com][website]。
 GitHub Pages 当前未启用；它的静态托管无法直接运行本项目的查询 API。
 
@@ -125,7 +121,7 @@ GitHub Pages 当前未启用；它的静态托管无法直接运行本项目的�
 | 文档 | 内容 |
 | --- | --- |
 | [API 文档](docs/api.md) | 参数、响应、数据源、规范化与缓存 |
-| [部署指南](docs/deployment.md) | Node.js、Cloudflare beta、网络要求及上线检查 |
+| [部署指南](docs/deployment.md) | Node.js、EdgeOne、网络要求及上线检查 |
 | [开发与测试](docs/development.md) | 本地检查、浏览器回归、实网验证与代码导航 |
 | [贡献指南](CONTRIBUTING.md) | 问题反馈、开发流程和 PR 要求 |
 | [GitHub 仓库设置](docs/github.md) | 已核实的首页设置、分支与 Pages 状态 |

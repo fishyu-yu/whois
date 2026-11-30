@@ -35,6 +35,19 @@ Content-Type: application/json
 以及 `AS15169` 或 `15169` 形式的 ASN。
 非法网络输入不会被重新解释成域名。
 
+## 注册商参考价（独立于 WHOIS）
+
+域名查询成功后，前端将该次查询的注册商信息提交到 `POST /api/pricing`。
+JSON 请求使用 `domain`，以及注册记录中的 `registrar`、`registrarUrl`、
+`registrarIanaId` 线索。服务端按注册边界提取完整后缀（如 `co.uk`），
+向 [Nazhumi](https://www.nazhumi.com/) 查询标准报价，不向它发送完整域名。
+
+匹配结果在 `quote` 中返回：`registrarName`、`registrarCode`、`suffix`、
+`currency`、`register`、`renew`、`transfer`、`updatedAt` 和 `sourceUrl`。
+金额保留原币种，不推定计费周期；缺项为 `null`。无法唯一匹配或未收录时返回
+`{"quote":null}`，不会改用同后缀的其他商家。上游请求失败不影响原注册信息，
+前端支持单独重试报价。IP、CIDR 和 ASN 不请求价格。
+
 ## 校验与规范化
 
 - 域名统一转成小写 ASCII；中文域名等 IDN 转成 Punycode。

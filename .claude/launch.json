@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "Whale Whois", "runtimeExecutable": "node", "runtimeArgs": ["node_modules/next/dist/bin/next", "start", "-p", "3002"], "port": 3002 }
+  ]
+}

@@ -17,6 +17,7 @@ import { Copy, Globe, Server, Check, Calendar, User, Mail, Phone, MapPin, Downlo
 import { cn } from "@/lib/utils"
 import { csvContent, downloadBlob, exportBasename, exportResultImage } from "@/lib/export-utils"
 import { ResultDisclosure } from "@/components/result-disclosure"
+import { RegistrarPricing } from "@/components/registrar-pricing"
 
 // RDAP/EPP 域名状态字典
 const STATUS_INFO: Record<string, { label: string; severity: number; description?: string }> = {
@@ -463,8 +464,8 @@ export function WhoisResult({ data }: WhoisResultProps) {
   })()
 
   return (
-    <div ref={resultRef} className="result-flow mx-auto w-full min-w-0 max-w-5xl space-y-4 pb-10">
-      <section aria-label="查询结果摘要" className="quiet-surface min-w-0 overflow-hidden rounded-xl">
+    <div ref={resultRef} className="result-flow mx-auto w-full min-w-0 space-y-4 pb-10">
+      <section aria-label="查询结果摘要" className="result-banner quiet-surface min-w-0 overflow-hidden rounded-xl">
         <div className="min-w-0 px-5 py-6 sm:px-6 sm:py-7">
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-primary">
@@ -512,6 +513,8 @@ export function WhoisResult({ data }: WhoisResultProps) {
       <p data-export-ignore role="status" aria-live="polite" className="sr-only">{copied ? '原始查询数据已复制到剪贴板' : exportingImage ? '正在生成查询结果图片' : ''}</p>
       {copyError && <p data-export-ignore role="alert" className="px-1 text-sm leading-6 text-destructive">复制失败，请允许剪贴板访问后重试。</p>}
       {exportError && <p data-export-ignore role="alert" className="px-1 text-sm leading-6 text-destructive">{exportError}</p>}
+
+      {queryType === 'domain' && <RegistrarPricing domain={data.query} registrar={normalized.registrar} registrarUrl={normalized.registrarUrl} registrarIanaId={normalized.registrarIanaId} />}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {isNetwork ? (
