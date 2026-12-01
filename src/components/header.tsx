@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 
 export function Header({ onHistoryClick }: { onHistoryClick: () => void }) {
   return (
-    <header className="sticky top-0 z-40 h-[52px] shrink-0 border-b border-hairline bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 h-[52px] shrink-0 border-b border-hairline bg-background/80 backdrop-blur-xl transition-colors duration-300">
       <div className="page-width flex h-full items-center justify-between gap-2">
         <Link href="/" className="flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight" aria-label="Whale Whois 首页">
           <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor" aria-hidden="true">

@@ -5,17 +5,19 @@
  * - 2025-12-15: 重构为现代 UI 风格
  * - 2025-12-15: 完善详细信息展示，包括联系人、注册商等，并增加导出功能
  * - 2025-12-16: 极简主义设计重构 (Apple Style)
+ * - 2026-12-01: 分块入场、语义状态点、DNS 一键复制与 12 列信息区
  */
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Copy, Globe, Server, Check, Calendar, User, Mail, Phone, MapPin, Download, AlertTriangle, CircleCheck, ExternalLink, ImageDown, Loader2, Clock3 } from "lucide-react"
+import { Globe, Server, Calendar, User, Mail, Phone, MapPin, Download, AlertTriangle, ExternalLink, ImageDown, Loader2, Clock3 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { csvContent, downloadBlob, exportBasename, exportResultImage } from "@/lib/export-utils"
+import { CopyFeedbackIcon } from "@/components/copy-feedback"
 import { ResultDisclosure } from "@/components/result-disclosure"
 import { RegistrarPricing } from "@/components/registrar-pricing"
 
@@ -105,6 +107,77 @@ const formatDisplayValue = (value: any): string => {
   return value === undefined || value === null ? "" : String(value)
 }
 
+type StatusTone = "ok" | "warn" | "danger" | "neutral"
+
+const STATUS_DOT_CLASS: Record<StatusTone, string> = {
+  ok: "bg-status-ok",
+  warn: "bg-status-warn",
+  danger: "bg-status-danger",
+  neutral: "bg-foreground/25",
+}
+
+/** The only chromatic accent in the result view: a 6px semantic dot. */
+function StatusDot({ tone = "neutral", className }: { tone?: StatusTone; className?: string }) {
+  return <span aria-hidden="true" className={cn("inline-block size-1.5 shrink-0 rounded-full", STATUS_DOT_CLASS[tone], className)} />
+}
+
+const statusTone = (severity: number): StatusTone => severity === 0 ? "ok" : severity === 2 ? "warn" : severity >= 3 ? "danger" : "neutral"
+
+/** Blocks rise in at 50ms intervals; only the delay is inline. */
+const enterStyle = (index: number): CSSProperties => ({ animationDelay: `${index * 50}ms` })
+
+const CONTACT_KEYS = [
+  "name", "Name", "organization", "org", "Organization", "email", "Email", "e-mail",
+  "phone", "Phone", "phone-number", "fax", "Fax", "title", "Title", "role", "Role",
+  "street", "address", "Street", "city", "City", "state", "State", "province",
+  "postalCode", "postal_code", "zip", "country", "Country", "country-code",
+]
+
+const hasContactData = (contact: Record<string, any> | null | undefined) =>
+  Boolean(contact) && CONTACT_KEYS.some(key => formatDisplayValue(contact![key]).trim().length > 0)
+
+/** One DNS record with a hover-revealed copy action; the icon confirms for 1.5s. */
+function NameServerRow({ value }: { value: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (resetTimer.current) clearTimeout(resetTimer.current)
+  }, [])
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setState("copied")
+    } catch {
+      setState("failed")
+    }
+    if (resetTimer.current) clearTimeout(resetTimer.current)
+    resetTimer.current = setTimeout(() => setState("idle"), 1500)
+  }
+
+  return (
+    <div className="group/ns flex min-w-0 items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 transition-colors duration-150 hover:bg-muted motion-reduce:transition-none">
+      <Server aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs leading-5">{value}</span>
+      <button type="button" data-export-ignore onClick={handleCopy}
+        aria-label={state === "copied" ? `${value} 已复制` : `复制 ${value}`}
+        title={state === "failed" ? "复制失败，请重试" : "复制"}
+        className={cn(
+          "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,color,background-color,transform] duration-150 hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 group-hover/ns:opacity-100 [@media(hover:none)]:opacity-100",
+          state === "copied" && "text-status-ok opacity-100",
+          state === "failed" && "text-status-danger opacity-100"
+        )}>
+        {state === "copied"
+          ? <CopyFeedbackIcon state="copied" className="size-3.5 [&_svg]:size-3.5" />
+          : state === "failed"
+            ? <CopyFeedbackIcon state="failed" className="size-3.5 [&_svg]:size-3.5" />
+            : <CopyFeedbackIcon state="idle" className="size-3.5 [&_svg]:size-3.5" />}
+      </button>
+    </div>
+  )
+}
+
 interface ContactCardProps {
   title: string
   contact: Record<string, any> | null
@@ -125,8 +198,7 @@ function ContactCard({ title, contact, alwaysShow = false }: ContactCardProps) {
   const state = contact?.state || contact?.State || contact?.province
   const postalCode = contact?.postalCode || contact?.postal_code || contact?.zip
   const country = contact?.country || contact?.Country || contact?.["country-code"]
-  const hasData = [name, org, email, phone, fax, titleText, role, street, city, state, postalCode, country]
-    .some(value => formatDisplayValue(value).trim().length > 0)
+  const hasData = hasContactData(contact)
 
   if (!hasData && !alwaysShow) return null
 
@@ -200,7 +272,7 @@ export function WhoisResult({ data }: WhoisResultProps) {
 
   if (result?.error) {
     return (
-      <div className="result-flow mx-auto w-full max-w-5xl space-y-4 pb-12">
+      <div className="result-flow result-enter mx-auto w-full max-w-5xl space-y-4 pb-12">
         <div className="quiet-surface rounded-lg p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
@@ -358,6 +430,16 @@ export function WhoisResult({ data }: WhoisResultProps) {
   }
 
   const daysRemaining = isNetwork ? null : calculateDaysRemaining(normalized.expirationDate)
+  const expiryTone: StatusTone | null = daysRemaining === null ? null : daysRemaining <= 0 ? "danger" : daysRemaining <= 30 ? "warn" : "ok"
+  // Only render contact cards that actually carry data, so the row never leaves an orphaned column.
+  const contactCards = [
+    { title: '管理员', contact: normalized.admin },
+    { title: '技术联系', contact: normalized.tech },
+    isNetwork
+      ? { title: '滥用投诉', contact: { email: parsed?.abuse_email, phone: parsed?.abuse_phone } as Record<string, any> }
+      : { title: '账单联系', contact: normalized.billing },
+  ].filter(card => hasContactData(card.contact))
+  const contactColumns = contactCards.length >= 3 ? 'md:grid-cols-2 xl:grid-cols-3' : contactCards.length === 2 ? 'md:grid-cols-2' : ''
   const allFields = Object.entries(parsed || {}).filter(([, value]) => {
     if (value === undefined || value === null) return false
     if (typeof value === "string") return value.trim().length > 0
@@ -384,7 +466,7 @@ export function WhoisResult({ data }: WhoisResultProps) {
       setCopied(true)
       setCopyError(false)
       if (copyResetTimer.current) clearTimeout(copyResetTimer.current)
-      copyResetTimer.current = setTimeout(() => setCopied(false), 2000)
+      copyResetTimer.current = setTimeout(() => setCopied(false), 1500)
     } catch {
       setCopied(false)
       setCopyError(true)
@@ -453,6 +535,8 @@ export function WhoisResult({ data }: WhoisResultProps) {
     ...(!isNetwork ? [{ label: '过期时间', value: normalized.expirationDate }] : []),
     { label: '更新时间', value: normalized.updatedDate },
   ].filter(field => formatDisplayValue(field.value).trim().length > 0)
+  // The right rail stacks dates and the holder card; without either, the main card takes the full width.
+  const hasSideColumn = !isNetwork || dateFields.length > 0 || hasContactData(normalized.registrant)
   const registrarHref = (() => {
     if (typeof normalized.registrarUrl !== 'string') return null
     try {
@@ -465,11 +549,11 @@ export function WhoisResult({ data }: WhoisResultProps) {
 
   return (
     <div ref={resultRef} className="result-flow mx-auto w-full min-w-0 space-y-4 pb-10">
-      <section aria-label="查询结果摘要" className="result-banner quiet-surface min-w-0 overflow-hidden rounded-xl">
+      <section aria-label="查询结果摘要" className="result-banner quiet-surface result-enter min-w-0 overflow-hidden rounded-xl" style={enterStyle(0)}>
         <div className="min-w-0 px-5 py-6 sm:px-6 sm:py-7">
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-              <CircleCheck aria-hidden="true" className="size-3.5" />
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+              <StatusDot tone="ok" />
               查询完成
             </span>
             <span className="h-3 w-px bg-border" aria-hidden="true" />
@@ -482,11 +566,14 @@ export function WhoisResult({ data }: WhoisResultProps) {
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs leading-5 text-muted-foreground">
             {sourceLabel && <span className="inline-flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]"><Server aria-hidden="true" className="size-3.5 shrink-0" />{sourceLabel}</span>}
             {data.timestamp && <span className="inline-flex min-w-0 items-center gap-1.5"><Clock3 aria-hidden="true" className="size-3.5 shrink-0" /><span>查询时间：<time dateTime={data.timestamp}>{formatDate(data.timestamp)}</time></span></span>}
-            {daysRemaining !== null && (
+            {daysRemaining !== null && expiryTone && (
               <Badge variant="secondary" className={cn(
                 "whitespace-normal rounded-md px-2 py-0.5 text-xs font-normal",
-                daysRemaining < 30 && "bg-destructive/10 text-destructive"
+                expiryTone === "ok" && "bg-status-ok/10",
+                expiryTone === "warn" && "bg-status-warn/12",
+                expiryTone === "danger" && "bg-status-danger/10"
               )}>
+                <StatusDot tone={expiryTone} />
                 {daysRemaining > 0 ? `距到期 ${daysRemaining} 天` : '已过期'}
               </Badge>
             )}
@@ -504,7 +591,7 @@ export function WhoisResult({ data }: WhoisResultProps) {
             <Download aria-hidden="true" className="size-4" />CSV
           </Button>
           <Button type="button" variant="secondary" size="sm" className="min-h-11 px-3 sm:ml-auto" onClick={handleCopy} title="复制原始查询数据">
-            {copied ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
+            <CopyFeedbackIcon state={copied ? "copied" : copyError ? "failed" : "idle"} />
             {copied ? '已复制' : copyError ? '复制失败，请重试' : '复制'}
           </Button>
         </div>
@@ -514,11 +601,15 @@ export function WhoisResult({ data }: WhoisResultProps) {
       {copyError && <p data-export-ignore role="alert" className="px-1 text-sm leading-6 text-destructive">复制失败，请允许剪贴板访问后重试。</p>}
       {exportError && <p data-export-ignore role="alert" className="px-1 text-sm leading-6 text-destructive">{exportError}</p>}
 
-      {queryType === 'domain' && <RegistrarPricing domain={data.query} registrar={normalized.registrar} registrarUrl={normalized.registrarUrl} registrarIanaId={normalized.registrarIanaId} />}
+      {queryType === 'domain' && (
+        <div className="result-enter" style={enterStyle(1)}>
+          <RegistrarPricing domain={data.query} registrar={normalized.registrar} registrarUrl={normalized.registrarUrl} registrarIanaId={normalized.registrarIanaId} />
+        </div>
+      )}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {isNetwork ? (
-          <Card className={cn("min-w-0 gap-0 py-0", dateFields.length ? "lg:col-span-2" : "lg:col-span-3")}>
+          <Card className={cn("result-enter min-w-0 gap-0 py-0", hasSideColumn ? "lg:col-span-7" : "lg:col-span-12")} style={enterStyle(2)}>
             <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-5">
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 <Globe aria-hidden="true" className="size-4 text-primary" />
@@ -536,7 +627,7 @@ export function WhoisResult({ data }: WhoisResultProps) {
             </CardContent>
           </Card>
         ) : (
-          <Card className={cn("min-w-0 gap-0 py-0", dateFields.length ? "lg:col-span-2" : "lg:col-span-3")}>
+          <Card className={cn("result-enter min-w-0 gap-0 py-0", hasSideColumn ? "lg:col-span-7" : "lg:col-span-12")} style={enterStyle(2)}>
             <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-5">
               <CardTitle className="flex items-center gap-2 text-sm font-medium">
                 <Globe aria-hidden="true" className="size-4 text-primary" />域名信息
@@ -570,12 +661,13 @@ export function WhoisResult({ data }: WhoisResultProps) {
                       return (
                         <Tooltip key={`${status}-${i}`}>
                           <TooltipTrigger type="button" className={cn(
-                            "min-h-11 max-w-full cursor-help rounded-md px-2.5 py-1.5 text-left text-xs leading-5 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "inline-flex min-h-11 max-w-full cursor-help items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs leading-5 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             info.severity === 0 && "bg-primary/10 text-primary",
                             info.severity === 1 && "bg-secondary text-secondary-foreground",
                             info.severity === 2 && "bg-amber-500/10 text-amber-800 dark:text-amber-300",
                             info.severity >= 3 && "bg-destructive/10 text-destructive"
                           )}>
+                            <StatusDot tone={statusTone(info.severity)} />
                             {info.label}
                           </TooltipTrigger>
                           <TooltipContent className="max-w-64 text-xs leading-5"><p>{info.description || info.code}</p></TooltipContent>
@@ -589,10 +681,7 @@ export function WhoisResult({ data }: WhoisResultProps) {
                 <p className="mb-3 text-xs text-muted-foreground">DNS 服务器</p>
                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                   {normalized.nameServers.map((ns: string, i: number) => (
-                    <div key={`${ns}-${i}`} className="flex min-w-0 items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5">
-                      <Server aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 whitespace-pre-wrap break-all font-mono text-xs leading-5">{formatDisplayValue(ns)}</span>
-                    </div>
+                    <NameServerRow key={`${ns}-${i}`} value={formatDisplayValue(ns)} />
                   ))}
                   {normalized.nameServers.length === 0 && <p className="text-sm leading-6 text-muted-foreground">未返回名称服务器信息</p>}
                 </div>
@@ -601,50 +690,58 @@ export function WhoisResult({ data }: WhoisResultProps) {
           </Card>
         )}
 
-        {dateFields.length > 0 && (
-          <Card className="min-w-0 gap-0 py-0">
-            <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-5">
-              <CardTitle className="flex items-center gap-2 text-sm font-medium"><Calendar aria-hidden="true" className="size-4 text-primary" />关键日期</CardTitle>
-              <CardDescription className="text-xs leading-5">{isNetwork ? '网络资源登记时间' : '注册生命周期'}</CardDescription>
-            </CardHeader>
-            <CardContent className="divide-y divide-border/40 px-5 sm:px-5">
-              {dateFields.map(({ label, value }) => (
-                <div key={label} className="min-w-0 py-4">
-                  <p className="mb-1.5 text-xs text-muted-foreground">{label}</p>
-                  <p className="whitespace-pre-wrap font-mono text-sm leading-6 [overflow-wrap:anywhere]">{formatDate(value)}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+        {hasSideColumn && (
+          <div className="result-enter flex min-w-0 flex-col gap-4 lg:col-span-5" style={enterStyle(3)}>
+            {dateFields.length > 0 && (
+              <Card className="min-w-0 gap-0 py-0">
+                <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-5">
+                  <CardTitle className="flex items-center gap-2 text-sm font-medium"><Calendar aria-hidden="true" className="size-4 text-primary" />关键日期</CardTitle>
+                  <CardDescription className="text-xs leading-5">{isNetwork ? '网络资源登记时间' : '注册生命周期'}</CardDescription>
+                </CardHeader>
+                <CardContent className="divide-y divide-border/40 px-5 sm:px-5">
+                  {dateFields.map(({ label, value }) => (
+                    <div key={label} className="min-w-0 py-4">
+                      <p className="mb-1.5 text-xs text-muted-foreground">{label}</p>
+                      <p className="whitespace-pre-wrap font-mono text-sm leading-6 [overflow-wrap:anywhere]">{formatDate(value)}</p>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+            <ContactCard title={isNetwork ? '资源持有人' : '注册人'} contact={normalized.registrant} alwaysShow={!isNetwork} />
+          </div>
         )}
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <ContactCard title={isNetwork ? '资源持有人' : '注册人'} contact={normalized.registrant} alwaysShow={!isNetwork} />
-        <ContactCard title="管理员" contact={normalized.admin} />
-        <ContactCard title="技术联系" contact={normalized.tech} />
-        {isNetwork ? <ContactCard title="滥用投诉" contact={{ email: parsed?.abuse_email, phone: parsed?.abuse_phone }} /> : <ContactCard title="账单联系" contact={normalized.billing} />}
-      </div>
+      {contactCards.length > 0 && (
+        <div className={cn("result-enter grid min-w-0 grid-cols-1 gap-4", contactColumns)} style={enterStyle(4)}>
+          {contactCards.map(({ title, contact }) => <ContactCard key={title} title={title} contact={contact} />)}
+        </div>
+      )}
 
       {/* Keep every registry-specific field mounted for complete image exports. */}
       {allFields.length > 0 && (
-        <ResultDisclosure title="全部查询字段" count={allFields.length}>
-          <div className="grid min-w-0 grid-cols-1 gap-x-8 px-5 sm:grid-cols-2">
-            {allFields.map(([key, value]) => (
-              <div key={key} className="min-w-0 border-b border-border/40 py-4 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
-                <p className="break-all font-mono text-xs leading-5 text-muted-foreground">{key}</p>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-foreground [overflow-wrap:anywhere]">{formatDisplayValue(value)}</p>
-              </div>
-            ))}
+        <div className="result-enter" style={enterStyle(5)}>
+          <ResultDisclosure title="全部查询字段" count={allFields.length}>
+            <div className="grid min-w-0 grid-cols-1 gap-x-8 px-5 sm:grid-cols-2">
+              {allFields.map(([key, value]) => (
+                <div key={key} className="min-w-0 border-b border-border/40 py-4 last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0">
+                  <p className="break-all font-mono text-xs leading-5 text-muted-foreground">{key}</p>
+                  <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-foreground [overflow-wrap:anywhere]">{formatDisplayValue(value)}</p>
+                </div>
+              ))}
+            </div>
+          </ResultDisclosure>
+        </div>
+      )}
+      <div className="result-enter" style={enterStyle(6)}>
+        <ResultDisclosure title="原始查询数据" excludeFromImage>
+          <div tabIndex={0} role="region" aria-label="原始查询数据内容" className="max-h-[500px] overflow-auto bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <pre className="whitespace-pre-wrap break-all p-5 font-mono text-xs leading-6 text-foreground/80 selection:bg-primary/20 sm:p-6">{raw || JSON.stringify(data, null, 2)}</pre>
           </div>
         </ResultDisclosure>
-      )}
-      <ResultDisclosure title="原始查询数据" excludeFromImage>
-        <div tabIndex={0} role="region" aria-label="原始查询数据内容" className="max-h-[500px] overflow-auto bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-          <pre className="whitespace-pre-wrap break-all p-5 font-mono text-xs leading-6 text-foreground/80 selection:bg-primary/20 sm:p-6">{raw || JSON.stringify(data, null, 2)}</pre>
-        </div>
-      </ResultDisclosure>
-      <p className="px-1 text-xs leading-5 text-muted-foreground">信息来自注册机构公开记录，可能受到隐私保护或更新延迟的影响。{isNetwork && '注册地区表示资源登记信息。'}</p>
+      </div>
+      <p className="result-enter px-1 text-xs leading-5 text-muted-foreground" style={enterStyle(7)}>信息来自注册机构公开记录，可能受到隐私保护或更新延迟的影响。{isNetwork && '注册地区表示资源登记信息。'}</p>
     </div>
   )
 }

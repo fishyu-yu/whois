@@ -6,11 +6,15 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { usePathname } from "next/navigation"
 import dynamic from "next/dynamic"
+import { AnimatePresence, motion, useAnimationControls } from "framer-motion"
 import { WhoisForm } from "@/components/whois-form"
 import { LayoutWrapper } from "@/components/layout-wrapper"
 import { Header } from "@/components/header"
 import { HistoryPanel, type HistoryItem } from "@/components/history-panel"
-import { ChevronRight, Loader2 } from "lucide-react"
+import { WhoisResultSkeleton } from "@/components/whois-result-skeleton"
+import { ChevronRight } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { EASE_APPLE, SPRING_DAMPED } from "@/lib/motion"
 import { detectQueryType } from "@/lib/query-utils"
 import { normalizeQueryInput, queryFromPath, queryPath } from "@/lib/query-path"
 
@@ -23,7 +27,7 @@ interface WhoisData {
 
 const HISTORY_STORAGE_KEY = "whois_history"
 const WhoisResult = dynamic(() => import("@/components/whois-result").then(module => module.WhoisResult), {
-  loading: () => <p role="status" className="mx-auto max-w-xl text-sm text-muted-foreground">正在准备查询结果…</p>,
+  loading: () => <WhoisResultSkeleton />,
 })
 
 const examples = [
@@ -43,6 +47,18 @@ export function QueryPage() {
   const requestId = useRef(0)
   const activeRequest = useRef<AbortController | null>(null)
   const isCompact = loading || Boolean(currentResult)
+  const hasHistory = history.length > 0
+  // 搜索框在首页与结果页之间共用同一个元素；进入结果态时补一个轻微的
+  // 缩放落定，让“滑移”带出被顶部栏收起的物理感。
+  const searchBarControls = useAnimationControls()
+
+  useEffect(() => {
+    if (!isCompact) return
+    void searchBarControls.start({
+      scale: [0.985, 1],
+      transition: { duration: 0.36, ease: EASE_APPLE },
+    })
+  }, [isCompact, searchBarControls])
 
   // 更新地址栏而不触发路由重载，前进/后退仍由 usePathname 同步。
   const updateURLPath = (query: string, mode: "push" | "replace") => {
@@ -154,17 +170,61 @@ export function QueryPage() {
 
   const openHistory = () => setShowHistory(true)
   const reopen = (item: HistoryItem) => { setShowHistory(false); void handleQuery(item.query, item.type) }
+  const deleteHistoryItem = useCallback((item: HistoryItem) => {
+    setHistory(previous => {
+      const next = previous.filter(entry => !(entry.query === item.query && entry.type === item.type))
+      try { localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next)) } catch {}
+      return next
+    })
+  }, [])
+  const clearHistory = useCallback(() => {
+    setHistory([])
+    try { localStorage.removeItem(HISTORY_STORAGE_KEY) } catch {}
+  }, [])
 
   return <LayoutWrapper>
     <Header onHistoryClick={openHistory} />
-    <main id="main-content" className={isCompact ? 'page-width flex-1 scroll-mt-13 py-6 sm:py-8' : 'mx-auto w-full max-w-2xl flex-1 scroll-mt-13 px-4 pb-16 pt-20 sm:px-6 sm:pt-28'}>
-      <section aria-label="注册信息查询" className="mx-auto w-full max-w-xl">
+    <main id="main-content" className={cn(
+      "scroll-mt-13",
+      isCompact
+        ? "page-width flex-1 py-6 sm:py-8"
+        : "mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 sm:px-6",
+      !isCompact && (hasHistory ? "pt-20 pb-16 sm:pt-28" : "pb-[14vh]")
+    )}>
+      <section aria-label="注册信息查询" className={cn("mx-auto w-full max-w-xl", !isCompact && !hasHistory && "my-auto")}>
         {!isCompact && <div className="mb-8 text-center">
-          <h1 className="font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-5xl">Whois 查询</h1>
-          <p className="mx-auto mt-4 max-w-sm text-[17px] leading-relaxed text-balance text-quiet sm:max-w-none">查询域名、IP 与自治系统信息，实时获取参考报价。</p>
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: EASE_APPLE }}
+            className="font-display text-[40px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-5xl"
+          >Whois 查询</motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: EASE_APPLE, delay: 0.05 }}
+            className="mx-auto mt-4 max-w-sm text-[17px] leading-relaxed text-balance text-quiet sm:max-w-none"
+          >查询域名、IP 与自治系统信息，实时获取参考报价。</motion.p>
         </div>}
-        <WhoisForm onSubmit={handleQuery} loading={loading} defaultValue={activeQuery} />
-        {!isCompact && <div role="group" aria-label="查询示例" className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 font-mono text-[13px] text-quiet">
+        <motion.div layout layoutId="whois-search-bar" transition={SPRING_DAMPED} className="relative z-10">
+          <motion.div animate={searchBarControls}>
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, ease: EASE_APPLE, delay: 0.1 }}
+            >
+              <WhoisForm onSubmit={handleQuery} loading={loading} defaultValue={activeQuery} />
+            </motion.div>
+          </motion.div>
+        </motion.div>
+        {!isCompact && <motion.div
+          role="group"
+          aria-label="查询示例"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, ease: EASE_APPLE, delay: 0.15 }}
+          className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 font-mono text-[13px] text-quiet"
+        >
           <span>示例：</span>
           {examples.map(({ value, type }, index) => (
             <span key={value} className="inline-flex items-center gap-1.5">
@@ -172,11 +232,12 @@ export function QueryPage() {
               <button type="button" className="min-h-8 rounded-sm px-0.5 hover:text-foreground focus-visible:text-foreground" onClick={() => void handleQuery(value, type)}>{value}</button>
             </span>
           ))}
-        </div>}
+        </motion.div>}
       </section>
-      {!isCompact && <section aria-labelledby="recent-title" className="mx-auto mt-16 w-full max-w-xl">
+      {/* 没有历史记录时不占位，让 Hero 保持居中偏上。 */}
+      {!isCompact && hasHistory && <section aria-labelledby="recent-title" className="history-reveal mx-auto mt-16 w-full max-w-xl">
         <h2 id="recent-title" className="text-center text-sm font-medium">最近查询</h2>
-        {history.length ? <ul className="mt-3">
+        <ul className="mt-3">
           {history.slice(0, 3).map(item => {
             const date = new Date(item.timestamp)
             return <li key={`${item.type}-${item.query}`} className="border-b border-hairline">
@@ -187,11 +248,39 @@ export function QueryPage() {
               </button>
             </li>
           })}
-        </ul> : <p className="mt-4 text-center text-[13px] text-quiet">暂无查询记录</p>}
+        </ul>
       </section>}
-      {loading && <p role="status" className="mx-auto mt-5 flex max-w-xl items-center gap-2 text-sm text-muted-foreground wrap-anywhere"><Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin" /><span>正在查询 {activeQuery}</span></p>}
-      {!loading && currentResult && <div className="mt-6"><WhoisResult key={`${currentResult.query}-${currentResult.timestamp}`} data={currentResult} /></div>}
+      <AnimatePresence mode="wait" initial={false}>
+        {loading ? (
+          <motion.div
+            key="loading"
+            className="mt-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_APPLE } }}
+            transition={{ duration: 0.24, delay: 0.1, ease: EASE_APPLE }}
+          >
+            <p role="status" className="mb-3 flex items-center gap-2 px-1 text-xs leading-5 text-muted-foreground">
+              <span aria-hidden="true" className="relative flex size-1.5 shrink-0">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-status-ok opacity-60 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-status-ok" />
+              </span>
+              <span>正在查询 <span className="font-mono wrap-anywhere">{activeQuery}</span></span>
+            </p>
+            <WhoisResultSkeleton type={detectQueryType(activeQuery)} />
+          </motion.div>
+        ) : currentResult ? (
+          <motion.div
+            key={`result-${currentResult.query}-${currentResult.timestamp}`}
+            className="mt-6"
+            initial={false}
+            exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_APPLE } }}
+          >
+            <WhoisResult key={`${currentResult.query}-${currentResult.timestamp}`} data={currentResult} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </main>
-    <HistoryPanel open={showHistory} onClose={() => setShowHistory(false)} history={history} activeQuery={activeQuery} onSelect={reopen} />
+    <HistoryPanel open={showHistory} onClose={() => setShowHistory(false)} history={history} activeQuery={activeQuery} onSelect={reopen} onDelete={deleteHistoryItem} onClear={clearHistory} />
   </LayoutWrapper>
 }

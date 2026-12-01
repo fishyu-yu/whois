@@ -19,6 +19,11 @@
   --hairline: rgb(0 0 0 / 5%);
   --focus: #0071e3;
   --destructive: #ae392e;
+  --status-ok: #34c759;
+  --status-warn: #ff9f0a;
+  --status-danger: #ff3b30;
+  --skeleton-base: rgb(0 0 0 / 5%);
+  --skeleton-sheen: rgb(0 0 0 / 9%);
   --radius: 0.65rem;
 }
 
@@ -36,6 +41,8 @@
   --hairline: rgb(255 255 255 / 10%);
   --focus: #6baaff;
   --destructive: #ffa597;
+  --skeleton-base: rgb(255 255 255 / 6%);
+  --skeleton-sheen: rgb(255 255 255 / 10%);
 }
 
 @media (prefers-contrast: more) {
@@ -64,6 +71,9 @@
   --color-hairline: var(--hairline);
   --color-input: var(--border);
   --color-ring: var(--focus);
+  --color-status-ok: var(--status-ok);
+  --color-status-warn: var(--status-warn);
+  --color-status-danger: var(--status-danger);
   --font-sans: "SF Pro Text", -apple-system, "BlinkMacSystemFont", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
   --font-display: "SF Pro Display", -apple-system, "BlinkMacSystemFont", "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
 }
@@ -73,6 +83,16 @@
   body { @apply bg-background font-sans text-foreground antialiased; }
   button:not(:disabled), a { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+}
+
+/* 主题切换时整页背景、边框与文字颜色平滑过渡（300ms）。 */
+body,
+.quiet-surface,
+.quote-section,
+.history-panel-surface {
+  transition-property: background-color, border-color, color;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-width { width: min(1160px, calc(100% - clamp(32px, 8vw, 96px))); margin-inline: auto; }
@@ -86,6 +106,10 @@
   border-radius: 1rem;
   background: var(--muted);
   color: var(--muted-foreground);
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .query-input:focus-within {
   border-color: color-mix(in srgb, var(--focus) 36%, transparent);
@@ -103,10 +127,15 @@
   color: var(--primary-foreground);
   font-size: 0.875rem;
   font-weight: 600;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .query-submit:disabled { opacity: 0.45; }
 .query-submit:focus-visible { outline-offset: 1px; }
 .query-submit:not(:disabled):hover { background: color-mix(in srgb, var(--primary) 88%, var(--muted)); }
+.query-submit:not(:disabled):active { transform: scale(0.97); }
 .input-note { display: flex; align-items: center; gap: 5px; margin-top: 10px; color: var(--muted-foreground); font-size: 0.85rem; overflow-wrap: anywhere; }
 .input-note svg { flex-shrink: 0; }
 #query-error { color: var(--destructive); }
@@ -118,7 +147,52 @@
   .query-submit:focus-visible { outline: 2px solid Highlight; }
 }
 
+.history-panel { will-change: transform; }
 .history-panel::backdrop { background: rgb(0 0 0 / 32%); }
+.history-panel[data-state="open"] { animation: drawer-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.history-panel[data-state="closing"] { animation: drawer-exit 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.history-panel[data-state="open"]::backdrop { animation: backdrop-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.history-panel[data-state="closing"]::backdrop { animation: backdrop-exit 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes drawer-enter { from { transform: translateX(100%); } to { transform: none; } }
+
+@keyframes drawer-exit { from { transform: none; } to { transform: translateX(100%); } }
+
+@keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes backdrop-exit { from { opacity: 1; } to { opacity: 0; } }
+
+/* 主题下拉菜单：scale(0.95) + y(-4px) → 1 + 0，160ms 高阻尼弹出。 */
+.theme-menu[data-state="open"] { animation: theme-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.theme-menu[data-state="closed"] { animation: theme-menu-out 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes theme-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes theme-menu-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.95); }
+}
+
+/* Shared entrance for result blocks: 50ms apart, set through inline animation-delay. */
+.result-enter { animation: result-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes result-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.history-reveal { animation: result-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Low-contrast sweep used by the query skeleton. */
+.skeleton {
+  border-radius: 6px;
+  background-image: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-sheen) 45%, var(--skeleton-base) 65%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
 .quiet-surface { border: 1px solid var(--border); background: var(--card); }
 .result-flow { overflow-wrap: anywhere; }
 .result-banner { border-inline-start: 4px solid var(--primary); }
@@ -135,4 +209,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+
+  /* Keep staggered blocks fully visible instead of holding their pre-delay state. */
+  .result-enter, .history-reveal { animation: none; }
+  .skeleton { animation: none; background-position: 0 0; }
+  [data-slot="button"]:active { scale: 1 !important; transform: none !important; }
+  .query-submit:not(:disabled):active { transform: none; }
 }
