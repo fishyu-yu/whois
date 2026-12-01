@@ -206,7 +206,7 @@ export function QueryPage() {
             className="mx-auto mt-4 max-w-sm text-[17px] leading-relaxed text-balance text-quiet sm:max-w-none"
           >查询域名、IP 与自治系统信息，实时获取参考报价。</motion.p>
         </div>}
-        <motion.div layout layoutId="whois-search-bar" transition={SPRING_DAMPED}>
+        <motion.div layout layoutId="whois-search-bar" transition={SPRING_DAMPED} className="relative z-10">
           <motion.div animate={searchBarControls}>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -258,7 +258,7 @@ export function QueryPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.15, ease: EASE_APPLE } }}
-            transition={{ duration: 0.2, ease: EASE_APPLE }}
+            transition={{ duration: 0.24, delay: 0.1, ease: EASE_APPLE }}
           >
             <p role="status" className="mb-3 flex items-center gap-2 px-1 text-xs leading-5 text-muted-foreground">
               <span aria-hidden="true" className="relative flex size-1.5 shrink-0">
