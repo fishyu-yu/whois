@@ -4,8 +4,8 @@
   "description": "专业的Whois域名查询工具，支持域名、IP地址、ASN等多种查询类型",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#f4f6fb",
+  "theme_color": "#f4f6fb",
   "orientation": "portrait-primary",
   "categories": [
     "utilities",

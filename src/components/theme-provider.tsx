@@ -9,6 +9,8 @@
 "use client"
 
 import * as React from "react"
+import { MotionConfig } from "framer-motion"
+import { MOTION_EASE } from "@/lib/motion"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 import type { ComponentProps } from "react"
 
@@ -21,5 +23,5 @@ type ThemeProviderProps = ComponentProps<typeof NextThemesProvider>
  * @returns JSX.Element
  */
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  return <NextThemesProvider {...props}>{children}</NextThemesProvider>
+  return <NextThemesProvider {...props}><MotionConfig reducedMotion="user" transition={{ type: "tween", ease: MOTION_EASE }}>{children}</MotionConfig></NextThemesProvider>
 }

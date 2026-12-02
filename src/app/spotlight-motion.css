@@ -1,0 +1,110 @@
+:root { --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* 根元素统一插值，避免导航、正文、边框与深层卡片各自变色。 */
+@property --background { syntax: "<color>"; inherits: true; initial-value: #f4f6fb; }
+
+@property --foreground { syntax: "<color>"; inherits: true; initial-value: #14203a; }
+
+@property --card { syntax: "<color>"; inherits: true; initial-value: white; }
+
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #edf1f9; }
+
+@property --muted-foreground { syntax: "<color>"; inherits: true; initial-value: #485670; }
+
+@property --quiet { syntax: "<color>"; inherits: true; initial-value: #546380; }
+
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #2d53d0; }
+
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #e8efff; }
+
+@property --border { syntax: "<color>"; inherits: true; initial-value: #dce3ef; }
+
+@property --hairline { syntax: "<color>"; inherits: true; initial-value: #e8edf5; }
+
+@property --field-border { syntax: "<color>"; inherits: true; initial-value: #8391ab; }
+
+@property --focus { syntax: "<color>"; inherits: true; initial-value: #3058cc; }
+
+@property --signal-light { syntax: "<color>"; inherits: true; initial-value: #91b9ff; }
+
+@property --destructive { syntax: "<color>"; inherits: true; initial-value: #a63146; }
+
+.theme-glyph > svg, .submit-face > * { grid-area: 1 / 1; }
+.theme-moon, .dark .theme-sun { opacity: 0; }
+.dark .theme-moon { opacity: 1; }
+.submit-face { display: grid; place-items: center; }
+.submit-face > svg, form[aria-busy="true"] .submit-face > span { opacity: 0; }
+form[aria-busy="true"] .submit-face > svg { opacity: 1; }
+
+.border-beam { display: none; }
+
+@keyframes home-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes border-orbit {
+  0% { offset-distance: 0%; opacity: 0; }
+  15%, 75% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+@keyframes theme-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    transition-property: --background, --foreground, --card, --muted, --muted-foreground, --quiet, --primary, --accent, --border, --hairline, --field-border, --focus, --signal-light, --destructive;
+    transition-duration: 300ms;
+    transition-timing-function: var(--motion-ease);
+  }
+
+  [data-entrance] .home-step { animation: home-arrive 420ms var(--motion-ease) var(--step-delay, 0ms) backwards; }
+  .step-description { --step-delay: 50ms; }
+  .step-search { --step-delay: 100ms; }
+  .step-examples { --step-delay: 150ms; }
+  .step-recent { --step-delay: 200ms; }
+  .query-input { transition: border-color 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease); }
+  .query-submit { transition: background-color 180ms var(--motion-ease), transform 150ms var(--motion-ease); }
+  .query-submit:not(:disabled):active { transform: scale(0.97); transition-duration: 100ms; }
+  .submit-face > * { transition: opacity 150ms var(--motion-ease); }
+  .example-button { transition: background-color 180ms var(--motion-ease), border-color 180ms var(--motion-ease); }
+  .recent-arrow { transition: transform 180ms var(--motion-ease); }
+  .recent-link:is(:hover, :focus-visible) .recent-arrow { transform: translateX(2px); }
+  .theme-glyph > svg { transition: opacity 250ms var(--motion-ease), transform 250ms var(--motion-ease); }
+  .theme-moon { transform: rotate(-90deg) scale(0.8); }
+  .dark .theme-sun { transform: rotate(90deg) scale(0.8); }
+  .dark .theme-moon { transform: none; }
+  .theme-menu[data-state="open"] { animation: theme-menu-in 160ms var(--motion-ease); }
+  .theme-menu[data-state="closed"] { animation: theme-menu-in 160ms var(--motion-ease) reverse; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (offset-path: rect(0 auto auto 0 round 1px)) and (mask-composite: exclude) {
+    /* Magic UI Border Beam：两层遮罩仅露出边框，错误边框优先于扫光。 */
+    .query-input:not([data-invalid]) .border-beam {
+      position: absolute;
+      z-index: 2;
+      inset: -1px;
+      display: block;
+      border: 1px solid transparent;
+      border-radius: inherit;
+      mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+      mask-clip: padding-box, border-box;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .border-beam > span {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: clamp(90px, 15vw, 176px);
+      aspect-ratio: 1;
+      background-image: linear-gradient(90deg, transparent 16%, var(--signal-light), var(--focus));
+      offset-path: rect(0 auto auto 0 round var(--field-radius));
+      animation: border-orbit 900ms linear both;
+    }
+  }
+}

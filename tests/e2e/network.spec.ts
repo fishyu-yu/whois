@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { normalizeQueryInput, queryPath } from '../../src/lib/query-path'
-import { mockWhoisApi } from './fixtures/whois'
+import { mockWhoisApi, whoisResponse } from './fixtures/whois'
 
 const ip6 = '2001:4860:4860:1234:5678:90ab:cdef:1234'
 
@@ -184,13 +184,21 @@ test('bad input stays local and service errors recover through the same form', a
     await noOverflow(page)
     const error = await page.locator('#query-error').boundingBox()
     const example = await page.getByRole('button', { name: 'AS15169', exact: true }).boundingBox()
-    expect(error!.y + error!.height).toBeLessThanOrEqual(example!.y)
+    expect(error && example, '验证反馈和查询示例均可见').toBeTruthy()
+    const overlaps = error!.x < example!.x + example!.width && error!.x + error!.width > example!.x
+      && error!.y < example!.y + example!.height && error!.y + error!.height > example!.y
+    expect(overlaps, '表单错误不遮挡并排或叠放的查询示例').toBe(false)
   }
   await page.getByRole('textbox').fill('8.8.4.4')
   await page.getByRole('button', { name: '开始查询', exact: true }).click()
   await expect(page.getByText('查询失败', { exact: true })).toBeVisible()
-  await expect(page.getByText('RDAP 查询超时，请稍后重试', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('RDAP 查询超时，请稍后重试')
   await noOverflow(page)
+  await page.route('**/api/whois', route => route.fulfill({ json: whoisResponse(route.request().postDataJSON().query) }), { times: 1 })
+  await page.getByRole('button', { name: '重试查询', exact: true }).press('Enter')
+  await expect(page.getByRole('textbox', { name: '域名、IP 或 ASN' })).toBeFocused()
+  await expect(page.getByRole('region', { name: '查询结果摘要' }).getByRole('heading', { name: '8.8.4.4' })).toBeVisible()
+  await expect(page).toHaveURL('/8.8.4.4')
   await submit(page, '8.8.8.8')
 })
 

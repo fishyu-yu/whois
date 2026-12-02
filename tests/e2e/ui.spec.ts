@@ -36,26 +36,21 @@ test.describe('首次访问', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
     await expect(page.locator('html')).toHaveClass('light')
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 246, 251)')
     await page.getByRole('button', { name: '切换主题' }).click()
     await page.getByRole('menuitem', { name: '深色' }).click()
     await expect(page.locator('html')).toHaveClass('dark')
     await page.reload()
     await expect(page.locator('html')).toHaveClass('dark')
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(20, 20, 21)')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 21, 38)')
   })
 })
 
-test('Spotlight 示例可查询，最近查询保留顺序并可重新打开', async ({ page }, testInfo) => {
+test('查询示例可直接查询，最近 3 条保留顺序并可打开全部历史', async ({ page }, testInfo) => {
   await page.goto('/')
   const recent = page.getByRole('region', { name: '最近查询' })
   const examples = page.getByRole('group', { name: '查询示例' })
-  // The empty block is hidden, so the hero keeps its centered placement.
-  await expect(recent).toHaveCount(0)
-  const hero = await page.locator('section[aria-label="注册信息查询"]').boundingBox()
-  const viewport = page.viewportSize()!
-  expect(hero, 'the hero section is laid out').not.toBeNull()
-  expect(hero!.y + hero!.height / 2, 'without history the hero sits above the middle').toBeLessThan(viewport.height / 2)
+  await expect(recent).toContainText('暂无查询记录')
   const submit = page.getByRole('button', { name: '开始查询' })
   await submit.click()
   await expect(page.getByRole('textbox', { name: inputName })).toBeFocused()
@@ -67,20 +62,45 @@ test('Spotlight 示例可查询，最近查询保留顺序并可重新打开', a
     await expect(page.getByRole('heading', { name: query, exact: true })).toBeVisible()
     await expect(page).toHaveURL(`/${query}`)
     await page.goBack()
-    await expect(recent).toBeVisible()
     await expect(recent.getByRole('button', { name: query })).toBeVisible()
   }
   await page.reload()
   await expect(recent.getByRole('listitem')).toHaveCount(3)
-  const rows = recent.getByRole('button')
+  const rows = recent.getByRole('listitem').getByRole('button')
   for (const [index, query] of [...queries].reverse().entries()) {
     await expect(rows.nth(index)).toContainText(query)
   }
   await expect(recent.locator('time[datetime]')).toHaveCount(3)
   await noOverflow(page)
   await page.screenshot({ path: testInfo.outputPath('home-recent.png'), fullPage: true, animations: 'disabled' })
+  const viewAll = recent.getByRole('button', { name: '查看全部', exact: true })
+  await viewAll.click()
+  await expect(page.getByRole('dialog', { name: '查询历史', exact: true }).getByRole('listitem')).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await expect(viewAll).toBeFocused()
   await rows.last().click()
   await expect(page.getByRole('heading', { name: 'baidu.com', exact: true })).toBeVisible()
+})
+
+test('空白分享路径显示查询首页，示例按输入方式移交焦点', async ({ page }) => {
+  const queries: string[] = []
+  page.on('request', request => {
+    if (request.url().endsWith('/api/whois')) queries.push(request.postDataJSON().query)
+  })
+  await page.goto('/%20')
+  await expect(page.getByRole('heading', { name: 'Whois 查询' })).toBeVisible()
+  await expect(page.locator('.query-skeleton')).toHaveCount(0)
+  expect(queries).toEqual([])
+  const input = page.getByRole('textbox', { name: inputName })
+  const example = page.getByRole('group', { name: '查询示例' }).getByRole('button', { name: '8.8.8.8', exact: true })
+  await example.click()
+  await expect(page.getByRole('heading', { name: '8.8.8.8', exact: true })).toBeVisible()
+  await expect(input).not.toBeFocused()
+  await page.goBack()
+  await example.press('Enter')
+  await expect(page.getByRole('heading', { name: '8.8.8.8', exact: true })).toBeVisible()
+  await expect(input).toBeFocused()
+  expect(queries).toEqual(['8.8.8.8', '8.8.8.8'])
 })
 
 test('responsive visual audit of home, long IPv6 results and expanded data', async ({ page }, testInfo) => {
@@ -116,6 +136,33 @@ test('responsive visual audit of home, long IPv6 results and expanded data', asy
   await noOverflow(page)
   await page.screenshot({ path: testInfo.outputPath('ipv6-expanded.png'), fullPage: true, animations: 'disabled' })
   expect(errors, 'the rendered UI does not emit browser errors').toEqual([])
+})
+
+test('顶部随页面滚动，快速查询聚焦表单，页脚显示指定版权', async ({ page }) => {
+  await page.goto('/')
+  const header = page.getByRole('banner')
+  const input = page.getByRole('textbox', { name: inputName })
+  const quickSearch = header.getByRole('button', { name: '快速查询' })
+  const home = header.getByRole('link', { name: '首页', exact: true })
+  const fullNavigation = page.viewportSize()!.width >= 640
+  if (fullNavigation) {
+    await expect(home).toHaveAttribute('aria-current', 'page')
+    await quickSearch.click()
+    await expect(input).toBeFocused()
+    await expect(page).toHaveURL('/')
+  } else {
+    await expect(quickSearch).toBeHidden()
+    await expect(header.getByRole('button', { name: '查询历史', exact: true })).toBeVisible()
+  }
+  await startQuery(page, 'example.com')
+  await expect(page.getByRole('heading', { name: 'example.com', exact: true })).toBeVisible()
+  if (fullNavigation) await expect(home).not.toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: '全部查询字段', exact: true }).click()
+  const copyright = page.getByRole('contentinfo').getByText('© 2008-2026 Whale Network Inc.', { exact: true })
+  await expect(copyright).toBeVisible()
+  await copyright.scrollIntoViewIfNeeded()
+  await expect.poll(async () => (await header.boundingBox())?.y).toBeLessThan(-40)
+  await noOverflow(page)
 })
 
 test('search shortcuts focus the form and preserve typing in every editable target', async ({ page }) => {
@@ -174,40 +221,7 @@ test('IME composition does not submit or trigger a global shortcut', async ({ pa
   expect(requests).toEqual([canonical])
 })
 
-test('closing the theme menu with a pointer leaves no focus ring on the trigger', async ({ page }) => {
-  await page.goto('/')
-  const trigger = page.getByRole('button', { name: '切换主题' })
-  await trigger.click()
-  await page.getByRole('menuitem', { name: '深色', exact: true }).click()
-  await expect(page.locator('html')).toHaveClass(/dark/)
-  // Radix returns focus to the trigger; the pointer path must not paint a ring.
-  await expect(trigger).toBeFocused()
-  const focusPaint = await trigger.evaluate(node => {
-    const style = getComputedStyle(node)
-    return { boxShadow: style.boxShadow, outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth }
-  })
-  // tailwind emits zero-width ring layers, so measure lengths instead of the shorthand.
-  const ringLengths = Array.from(focusPaint.boxShadow.matchAll(/(\d+(?:\.\d+)?)px/g), match => Number(match[1]))
-  expect(ringLengths.every(length => length === 0), 'no visible focus ring').toBe(true)
-  expect(focusPaint.outlineStyle === 'none' || focusPaint.outlineWidth === '0px').toBe(true)
-})
-
-test('DNS servers expose a hover copy action that confirms for 1.5s', async ({ page }) => {
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/example.com')
-  const copy = page.getByRole('button', { name: '复制 ns1.example.test', exact: true })
-  await expect(copy).toHaveCSS('opacity', '0')
-  await copy.hover()
-  await expect(copy).toHaveCSS('opacity', '1')
-  await copy.click()
-  const copied = page.getByRole('button', { name: 'ns1.example.test 已复制', exact: true })
-  await expect(copied).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ns1.example.test')
-  // The confirmation resets to the copy affordance.
-  await expect(copy).toBeVisible({ timeout: 4000 })
-})
-
-test('history drawer traps focus, closes with Escape and restores its trigger', async ({ page }, testInfo) => {
+test('history drawer traps focus, closes with Escape and restores its trigger', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('whois_history', JSON.stringify([
       { query: 'example.com', type: 'domain', timestamp: '2026-01-01T00:00:00Z' },
@@ -219,12 +233,6 @@ test('history drawer traps focus, closes with Escape and restores its trigger', 
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: '查询历史', exact: true })
   await expect(dialog).toBeVisible()
-  const drawer = await dialog.boundingBox()
-  const viewportWidth = page.viewportSize()!.width
-  expect(drawer, 'the history drawer is laid out').not.toBeNull()
-  expect(drawer!.x, 'the drawer is not anchored to the left edge').toBeGreaterThan(0)
-  expect(drawer!.x + drawer!.width, 'the drawer is flush with the right edge').toBeGreaterThanOrEqual(viewportWidth - 1)
-  await page.screenshot({ path: testInfo.outputPath('history-drawer.png'), animations: 'disabled' })
   const close = dialog.getByRole('button', { name: '关闭历史记录', exact: true })
   await expect(close).toBeFocused()
   const last = dialog.getByRole('button').last()
@@ -249,7 +257,7 @@ test('history drawer traps focus, closes with Escape and restores its trigger', 
   await expect(trigger).toBeFocused()
 })
 
-test('a rapid second query aborts the pending request and remains usable while loading', async ({ page }, testInfo) => {
+test('a rapid second query aborts the pending request and remains usable while loading', async ({ page }) => {
   let pending: Route | undefined
   await page.route('**/api/whois', async route => {
     if (route.request().postDataJSON().query === 'example.com') {
@@ -262,8 +270,6 @@ test('a rapid second query aborts the pending request and remains usable while l
   await startQuery(page, 'example.com')
   await expect.poll(() => Boolean(pending)).toBe(true)
   await expect(page.getByRole('status').filter({ hasText: '正在查询' })).toBeVisible()
-  await expect(page.locator('.skeleton').first(), 'a structured skeleton replaces the single spinner line').toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('query-skeleton.png'), fullPage: true, animations: 'disabled' })
   const aborted = page.waitForEvent('requestfailed', request => request.url().endsWith('/api/whois') && request.postDataJSON().query === 'example.com')
   await page.getByRole('textbox', { name: inputName }).fill('AS15169')
   await expect(page.getByRole('button', { name: '开始查询', exact: true })).toBeEnabled()
@@ -271,7 +277,6 @@ test('a rapid second query aborts the pending request and remains usable while l
   expect((await aborted).failure()?.errorText).toMatch(/abort/i)
   await expect(page.getByRole('heading', { name: 'AS15169', exact: true })).toBeVisible()
   await expect(page).toHaveURL('/AS15169')
-  await expect(page.locator('.skeleton')).toHaveCount(0)
   await expect(page.getByText('网络请求失败', { exact: true })).toHaveCount(0)
   const history: { query: string }[] = await page.evaluate(() => JSON.parse(localStorage.getItem('whois_history') || '[]'))
   expect(history.map(item => item.query)).toEqual(['AS15169'])

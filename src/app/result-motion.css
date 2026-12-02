@@ -1,0 +1,29 @@
+/* Export snapshots expand the trigger, not the live component's React state. */
+.result-disclosure-panel { display: grid; grid-template-rows: 0fr; }
+.result-disclosure-heading:has(> button[aria-expanded="true"]) + .result-disclosure-panel { grid-template-rows: 1fr; }
+.result-disclosure-heading [aria-expanded="true"] [data-disclosure-chevron] { rotate: 180deg; }
+
+.result-copy-icon[data-copied="false"] > :last-child,
+.result-copy-icon[data-copied="true"] > :first-child { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .result-enter {
+    animation: result-enter 200ms var(--motion-ease, ease-out) backwards;
+    animation-delay: var(--result-delay, 0ms);
+  }
+
+  .result-actions > button { transition-timing-function: var(--motion-ease, ease-out); }
+  .result-actions > button:active:not(:disabled) { transform: scale(0.97); }
+
+  .result-copy-icon > svg { transition: opacity 140ms var(--motion-ease, ease-out), transform 140ms var(--motion-ease, ease-out); }
+  .result-copy-icon[data-copied="false"] > :last-child,
+  .result-copy-icon[data-copied="true"] > :first-child { transform: scale(0.75); }
+
+  .result-disclosure-heading [data-disclosure-chevron] { transition: rotate 180ms var(--motion-ease, ease-out); }
+  .result-disclosure-panel { transition: grid-template-rows 180ms var(--motion-ease, ease-out); }
+}
+
+@keyframes result-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}

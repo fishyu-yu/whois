@@ -1,0 +1,25 @@
+.history-panel {
+  transform: translateX(100%);
+  transition: transform 280ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.history-panel::backdrop {
+  opacity: 0;
+  transition: opacity 280ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.history-panel[open]:not([data-closing]) { transform: translateX(0); }
+.history-panel[open]:not([data-closing])::backdrop { opacity: 1; }
+
+@starting-style {
+  .history-panel[open]:not([data-closing]) { transform: translateX(100%); }
+  .history-panel[open]:not([data-closing])::backdrop { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-panel, .history-panel::backdrop { transition: none; }
+
+  /* 偏好在动画中切换时也即时生效，不等 Motion 的下一帧。 */
+  .history-motion-row { height: auto !important; opacity: 1 !important; }
+  .history-motion-row[inert] { display: none; }
+}
