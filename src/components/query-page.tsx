@@ -5,7 +5,8 @@ import { useState, useEffect, useRef, useCallback, type ReactNode } from "react"
 import { AnimatePresence, motion, useIsPresent } from "framer-motion"
 import { usePathname } from "next/navigation"
 import dynamic from "next/dynamic"
-import { Radio } from "lucide-react"
+import { GridPattern } from "@/components/magicui/grid-pattern"
+import { LookupBento, RegistryWall } from "@/components/lookup-bento"
 import { MOTION_EASE, useMotionReduced } from "@/lib/motion"
 import { WhoisForm } from "@/components/whois-form"
 import { QuerySkeleton } from "@/components/query-skeleton"
@@ -170,18 +171,21 @@ export function QueryPage() {
     <Header isHome={!isCompact} onHistoryClick={openHistory} onFocusSearch={focusSearch} />
     <main id="main-content" data-entrance={(!hasQueried && !isCompact) || undefined} className={cn("lookup-main page-width flex-1", isCompact && "lookup-main-compact")}>
       <section aria-label="注册信息查询" className={cn("lookup-shell", isCompact && "lookup-shell-compact")}>
-        {!isCompact && <div className="lookup-intro">
-          <div className="home-step">
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-signal">
-              <Radio aria-hidden="true" className="size-3.5" /> WHOIS / RDAP
-            </p>
+        {!isCompact && <>
+          <GridPattern className="lookup-grid" cell={38} />
+          <div className="lookup-intro home-step">
             <h1 className="lookup-title font-display">Whois 查询</h1>
+            <p className="lookup-description">查询域名、IP、CIDR 网段与 ASN 的公开注册信息</p>
           </div>
-          <p className="lookup-description home-step step-description">查询域名、IP、CIDR 网段与 ASN 的公开注册信息，查看当前域名注册商的参考价。</p>
-        </div>}
+        </>}
         <WhoisForm onSubmit={handleQuery} inputRef={inputRef} loading={loading} defaultValue={activeQuery} showExamples={!isCompact} />
       </section>
-      {!isCompact && <RecentLookups history={history} onSelect={reopen} onShowHistory={openHistory} />}
+      {!isCompact && <>
+        <LookupBento>
+          <RecentLookups history={history} onSelect={reopen} onShowHistory={openHistory} />
+        </LookupBento>
+        <RegistryWall />
+      </>}
       {isCompact && <AnimatePresence mode="wait">
         {loading || !currentResult ? <QueryStage key="loading" loading>
           <QuerySkeleton query={activeQuery || pathQuery} />

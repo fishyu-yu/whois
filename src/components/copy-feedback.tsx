@@ -35,7 +35,7 @@ export function useCopyFeedback() {
 export function CopyFeedbackIcon({ copied }: { copied: boolean }) {
   return <span aria-hidden="true" data-copied={copied} className="result-copy-icon inline-grid size-4 shrink-0">
     <Copy className="col-start-1 row-start-1 size-full" />
-    <Check className="col-start-1 row-start-1 size-full text-green-700 dark:text-green-400" />
+    <Check className="col-start-1 row-start-1 size-full text-signal" />
   </span>
 }
 

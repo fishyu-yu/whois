@@ -32,7 +32,7 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" title="切换主题" className="relative rounded-full border border-border bg-card/40 text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="icon" title="切换主题" className="relative rounded-full text-muted-foreground hover:text-foreground">
           <span aria-hidden="true" className="theme-glyph grid size-4">
             <Sun strokeWidth={1.65} className="theme-sun size-4" />
             <Moon strokeWidth={1.65} className="theme-moon size-4" />

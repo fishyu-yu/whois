@@ -45,6 +45,38 @@ function hasTravel(frames: number[], reduced: boolean) {
   else expect(intermediate.length, '共享输入框有多个连续中间位置').toBeGreaterThan(1)
 }
 
+test('示例开关不提交查询或覆盖输入，减弱动态时直接显示卡片', async ({ page }) => {
+  await mockWhoisApi(page)
+  const requests: string[] = []
+  page.on('request', request => { if (request.url().includes('/api/')) requests.push(request.url()) })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: '域名、IP 或 ASN' })
+  await input.fill('example.com')
+  const toggle = page.getByRole('switch', { name: 'IPv6 示例' })
+  await expect(toggle).toBeChecked()
+  await expect(page.locator('.price-stroke')).toHaveCSS('animation-duration', '2s')
+  await expect(page.locator('.dial-arc')).toHaveCSS('animation-duration', '1.2s')
+  await expect(toggle.locator('[data-slot="switch-thumb"]')).toHaveCSS('transition-duration', '0.25s')
+  const shimmer = () => page.locator('.query-submit').evaluate(node => {
+    const css = getComputedStyle(node, '::before')
+    return [css.animationName, css.animationDuration, css.animationIterationCount]
+  })
+  expect(await shimmer()).toEqual(['shimmer', '2.6s', '1'])
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
+  await expect(page.locator('.network-example')).toContainText('8.8.8.8')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await toggle.press('Space')
+  await expect(page.locator('.network-example')).toContainText('2001:4860:4860::8888')
+  await expect(page.locator('.price-stroke')).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('.dial-arc')).toHaveCSS('animation-name', 'none')
+  await expect(toggle.locator('[data-slot="switch-thumb"]')).toHaveCSS('transition-duration', '0s')
+  expect((await shimmer())[0]).toBe('none')
+  await expect(input).toHaveValue('example.com')
+  expect(requests).toEqual([])
+})
+
 for (const reduced of [false, true]) {
   test(`共享搜索框双向过渡与骨架退场（${reduced ? '减弱' : '正常'}动态）`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
@@ -59,7 +91,7 @@ for (const reduced of [false, true]) {
       return [css.animationName, css.animationDuration, css.animationDelay]
     }))
     if (reduced) expect(steps.every(([name]) => name === 'none')).toBe(true)
-    else expect(steps.slice(0, 4)).toEqual(['0s', '0.05s', '0.1s', '0.15s'].map(delay => ['home-arrive', '0.42s', delay]))
+    else expect(steps).toEqual(['0s', '0.12s', '0.22s', '0.32s', '0.42s', '0.51s', '0.6s', '0.68s'].map(delay => ['home-arrive', '0.8s', delay]))
     const forward = await traceSearch(page, 'submit')
     expect(forward.sameField).toBe(true)
     hasTravel(forward.frames, reduced)

@@ -1,128 +1,105 @@
-/* 查询台、结果与工具栏共用页面对齐线与数据表面。 */
 .page-width {
-  width: min(1120px, calc(100% - clamp(32px, 8vw, 96px)));
+  width: min(920px, 100% - clamp(32px, 8vw, 96px));
   margin-inline: auto;
 }
 
-.lookup-main { padding-block: clamp(18px, 4.5vh, 42px) 48px; }
-.lookup-main-compact { padding-block: clamp(12px, 2.2vh, 22px) 32px; }
-
-.lookup-shell {
-  --shell-inset: clamp(22px, 4.2vw, 56px);
-
-  display: grid;
-  min-width: 0;
-  grid-template-areas: "intro" "search" "examples";
-  grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-shell);
-  background-color: var(--card);
-}
-
-.lookup-intro {
-  grid-area: intro;
-  padding: var(--shell-inset) var(--shell-inset) 0;
+.lookup-main { padding-block: clamp(24px, 4vh, 60px) 24px; }
+.lookup-main-compact { padding-block: 16px 32px; }
+.lookup-shell { position: relative; z-index: 1; }
+.lookup-intro { text-align: center; }
+.lookup-grid {
+  position: absolute;
+  z-index: -1;
+  inset: -30% 0;
+  width: 100%;
+  height: 160%;
+  pointer-events: none;
+  stroke: color-mix(in srgb, var(--foreground) 7%, transparent);
+  mask-image: radial-gradient(ellipse, transparent 8%, #000 39%, transparent 73%);
 }
 
 .lookup-title {
-  font-size: clamp(2.25rem, 5.4vw, 4.5rem);
-  font-weight: 675;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
+  font-size: clamp(32px, 6vw, 52px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
 }
 
 .lookup-description {
-  max-width: 34rem;
-  margin-block-start: 16px;
+  margin-block-start: 12px;
   color: var(--muted-foreground);
-  font-size: clamp(0.9375rem, 1.55vw, 1.125rem);
+  font-size: clamp(14px, 1.6vw, 16px);
   line-height: 1.65;
+  text-wrap: balance;
 }
 
 .shared-search {
   position: relative;
   z-index: 1;
-  min-width: 0;
-  grid-area: search;
+  max-width: 660px;
+  margin-inline: auto;
 }
 
-.lookup-shell:not(.lookup-shell-compact) .shared-search { margin: 26px var(--shell-inset) clamp(22px, 3.6vw, 46px); }
-
-.lookup-shell.lookup-shell-compact {
-  max-width: 44rem;
-  grid-template-areas: "search";
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
-}
-
+.lookup-intro + .shared-search { margin-block-start: clamp(20px, 3vh, 30px); }
 .lookup-shortcut { display: none; }
 
-@media (hover: hover) and (pointer: fine) and (width >= 48rem) {
-  .lookup-shortcut {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-block-start: 12px;
-    color: var(--quiet);
-    font-size: 0.75rem;
-  }
-
-  .lookup-shortcut kbd {
+@media (hover: hover) and (pointer: fine) and (width >= 40rem) {
+  .query-input:not(:focus-within) .lookup-shortcut {
     display: inline-grid;
-    min-width: 1.375rem;
-    min-height: 1.375rem;
+    width: 24px;
+    height: 24px;
     place-items: center;
-    border: 1px solid var(--border);
-    border-radius: 5px;
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
     background-color: var(--muted);
+    font-size: 13px;
   }
 }
 
 .query-input {
-  --field-radius: 0.875rem;
+  --field-radius: 999px;
 
   position: relative;
   display: flex;
-  min-height: 3.625rem;
+  min-height: 58px;
   align-items: center;
-  gap: clamp(7px, 1.3vw, 12px);
-  padding: 5px 5px 5px clamp(9px, 1.5vw, 15px);
+  gap: clamp(8px, 1.3vw, 14px);
+  padding: 7px 7px 7px clamp(14px, 2vw, 22px);
   border: 1px solid var(--field-border);
   border-radius: var(--field-radius);
   background-color: var(--card);
-  color: var(--focus);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 8%), 0 0 0 4px color-mix(in srgb, var(--foreground) 3%, transparent);
+  color: var(--muted-foreground);
 }
 
 .query-input:focus-within {
   border-color: var(--focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 12%, transparent);
 }
-
-.query-input[data-invalid] { border-color: var(--destructive); }
+.query-input[data-invalid] { border-color: var(--destructive); box-shadow: none; }
 .query-input input { color: var(--foreground); outline: none; }
-.query-input input::placeholder { color: var(--quiet); }
+.query-input input::placeholder { color: var(--quiet); font-family: var(--font-sans); }
 
 .query-submit {
+  position: relative;
+  overflow: hidden;
   min-height: 44px;
   flex-shrink: 0;
-  padding-inline: clamp(12px, 2.2vw, 20px);
-  border-radius: var(--radius);
+  padding-inline: clamp(18px, 3vw, 26px);
+  border-radius: var(--field-radius);
   background-color: var(--primary);
   color: var(--primary-foreground);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 650;
 }
 
 .query-submit:disabled { opacity: 0.5; }
 .query-submit:focus-visible { outline-offset: 2px; }
-.query-submit:not(:disabled):hover { background-color: color-mix(in srgb, var(--primary) 89%, black); }
-
 .input-note {
   display: flex;
   align-items: start;
   gap: 6px;
-  margin-block-start: 10px;
+  margin: 10px 12px 0;
   color: var(--muted-foreground);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -132,88 +109,42 @@
 .input-note svg { flex-shrink: 0; margin-block-start: 2px; }
 #query-error { color: var(--destructive); }
 
-/* Magic UI's static grid lives only in the examples pane. */
-.lookup-examples {
-  position: relative;
+.lookup-examples, .lookup-examples-list {
   display: flex;
-  min-width: 0;
-  flex-direction: column;
-  grid-area: examples;
-  justify-content: center;
-  isolation: isolate;
-  padding: clamp(18px, 3vw, 36px) var(--shell-inset);
-  border-block-start: 1px solid var(--border);
-  border-end-start-radius: inherit;
-  border-end-end-radius: inherit;
-  background-color: var(--muted);
-}
-
-.lookup-map {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  background: radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--signal-light) 40%, transparent), transparent 74%);
-  pointer-events: none;
-}
-
-.lookup-grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: color-mix(in srgb, var(--focus) 9%, transparent);
-  mask-image: radial-gradient(ellipse at 92% 75%, #000, transparent 87%);
-  stroke: color-mix(in srgb, var(--focus) 22%, transparent);
-}
-
-.lookup-examples-list {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  padding-inline-start: 16px;
-}
-
-.lookup-examples-list::before {
-  position: absolute;
-  inset-block: 28px;
-  inset-inline-start: 0;
-  width: 1px;
-  background-color: var(--focus);
-  content: "";
-  opacity: 0.38;
-}
-
-.lookup-examples-list li { position: relative; min-width: 0; }
-
-.lookup-examples-list li::before {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: -16px;
-  width: 16px;
-  height: 1px;
-  background-color: var(--focus);
-  content: "";
-  opacity: 0.38;
-}
-
-.example-button {
-  display: flex;
-  width: 100%;
-  min-height: 56px;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
+  justify-content: center;
+  gap: clamp(4px, 1.2vw, 12px);
+}
+.lookup-examples { margin-top: 12px; color: var(--quiet); font-size: 13px; }
+.example-button {
+  position: relative;
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: clamp(7px, 1.25vw, 12px);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 999px;
   background-color: var(--card);
-  text-align: start;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+}
+.example-button::before { position: absolute; inset: -7px 0; content: ""; }
+
+@media (hover: hover) and (pointer: fine) {
+  .example-button:hover { border-color: var(--field-border); background-color: var(--muted); color: var(--foreground); }
+  .query-submit:not(:disabled):hover { background-color: color-mix(in srgb, var(--primary) 90%, var(--card)); }
 }
 
-.example-button:is(:hover, :focus-visible) {
-  border-color: var(--focus);
-  background-color: var(--accent);
+@media (width < 30rem) {
+  .example-label { display: none; }
+  .lookup-examples { font-size: 12px; }
+  .query-input { padding-block: 5px; padding-right: 5px; }
+}
+
+@media (width < 23rem) {
+  .example-button svg { display: none; }
 }
 
 .lookup-glyph {
@@ -224,54 +155,30 @@
   place-items: center;
   border-radius: var(--radius);
   background-color: var(--accent);
-  color: var(--focus);
+  color: var(--foreground);
 }
 
-.lookup-glyph[data-glyph="error"] {
-  background-color: color-mix(in srgb, var(--destructive) 12%, transparent);
-  color: var(--destructive);
+.history-panel::backdrop { background-color: rgb(0 0 0 / 55%); }
+.quiet-surface {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background-color: var(--card);
 }
-
-@media (42rem <= width < 53rem) {
-  .lookup-examples-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-inline-start: 0; }
-  .lookup-examples-list::before, .lookup-examples-list li::before { display: none; }
-}
-
-@media (width >= 53rem) {
-  .lookup-shell:not(.lookup-shell-compact) {
-    grid-template-areas: "intro examples" "search examples";
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 31%);
-  }
-
-  .lookup-examples {
-    padding-inline: clamp(20px, 3vw, 34px);
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--border);
-    border-start-end-radius: inherit;
-    border-end-start-radius: 0;
-  }
-}
-
-@media (width <= 23rem) {
-  .lookup-shell { --shell-inset: 16px; }
-  .query-submit { padding-inline: 10px; }
-}
-
-.quiet-surface { border: 1px solid var(--border); background-color: var(--card); }
-.history-panel::backdrop { background-color: rgb(10 18 36 / 52%); }
-
-/* 结果摘要用蓝色定位条和轻光，分组与报价只保留细线。 */
-.result-flow { overflow-wrap: anywhere; }
-.result-banner { border-block-start: 3px solid var(--focus); }
-.result-banner[data-result-error] { border-block-start-color: var(--destructive); }
-.result-summary { background-image: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--signal-light) 20%, transparent), transparent 72%); }
+.result-flow { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.result-flow h2 { font-size: 17px; font-weight: 600; }
+.result-flow [data-slot="card-header"] { padding-block: 18px; border-color: var(--border); }
+.result-flow [data-slot="card-description"] { font-size: 14px; line-height: 1.65; }
+.result-contacts [data-slot="card"]:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.result-actions button:last-child .result-copy-icon > svg { color: inherit; }
+.result-summary { background: linear-gradient(115deg, var(--card) 40%, var(--muted)); }
+.result-banner[data-result-error] .lookup-glyph { border: 1px dashed var(--foreground); }
+.result-actions button { border-radius: 999px; }
+.result-actions button:last-child { background: var(--primary); color: var(--primary-foreground); }
 
 .quote-section {
   padding: clamp(16px, 2.6vw, 26px);
-  border-radius: var(--radius-panel);
   container-type: inline-size;
 }
-
 .quote-values {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -280,7 +187,6 @@
   border-radius: var(--radius);
   background-color: var(--muted);
 }
-
 .quote-values div { min-width: 0; padding: 12px clamp(10px, 2vw, 20px); }
 .quote-values div + div { border-inline-start: 1px solid var(--border); }
 .quote-values dt { color: var(--muted-foreground); font-size: 0.8125rem; }
@@ -299,5 +205,5 @@
   .query-input:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
   .query-submit { outline: 1px solid ButtonText; }
   .query-submit:focus-visible { outline: 2px solid Highlight; }
-  .lookup-map { display: none; }
+  .lookup-grid { display: none; }
 }

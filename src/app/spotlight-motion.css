@@ -1,47 +1,34 @@
 :root { --motion-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* 根元素统一插值，避免导航、正文、边框与深层卡片各自变色。 */
-@property --background { syntax: "<color>"; inherits: true; initial-value: #f4f6fb; }
-
-@property --foreground { syntax: "<color>"; inherits: true; initial-value: #14203a; }
-
-@property --card { syntax: "<color>"; inherits: true; initial-value: white; }
-
-@property --muted { syntax: "<color>"; inherits: true; initial-value: #edf1f9; }
-
-@property --muted-foreground { syntax: "<color>"; inherits: true; initial-value: #485670; }
-
-@property --quiet { syntax: "<color>"; inherits: true; initial-value: #546380; }
-
-@property --primary { syntax: "<color>"; inherits: true; initial-value: #2d53d0; }
-
-@property --accent { syntax: "<color>"; inherits: true; initial-value: #e8efff; }
-
-@property --border { syntax: "<color>"; inherits: true; initial-value: #dce3ef; }
-
-@property --hairline { syntax: "<color>"; inherits: true; initial-value: #e8edf5; }
-
-@property --field-border { syntax: "<color>"; inherits: true; initial-value: #8391ab; }
-
-@property --focus { syntax: "<color>"; inherits: true; initial-value: #3058cc; }
-
-@property --signal-light { syntax: "<color>"; inherits: true; initial-value: #91b9ff; }
-
-@property --destructive { syntax: "<color>"; inherits: true; initial-value: #a63146; }
-
 .theme-glyph > svg, .submit-face > * { grid-area: 1 / 1; }
 .theme-moon, .dark .theme-sun { opacity: 0; }
 .dark .theme-moon { opacity: 1; }
-.submit-face { display: grid; place-items: center; }
+.submit-face { position: relative; display: grid; place-items: center; }
 .submit-face > svg, form[aria-busy="true"] .submit-face > span { opacity: 0; }
 form[aria-busy="true"] .submit-face > svg { opacity: 1; }
-
 .border-beam { display: none; }
 
 @keyframes home-arrive {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(26px); }
   to { opacity: 1; transform: none; }
 }
+
+@keyframes shimmer {
+  from { transform: translateX(-110%) skewX(-20deg); }
+  to { transform: translateX(110%) skewX(-20deg); }
+}
+
+@keyframes draw-path {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes draw-dial {
+  from { stroke-dashoffset: 72; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes reveal-detail { from { opacity: 0; } }
 
 @keyframes border-orbit {
   0% { offset-distance: 0%; opacity: 0; }
@@ -55,30 +42,61 @@ form[aria-busy="true"] .submit-face > svg { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root {
-    transition-property: --background, --foreground, --card, --muted, --muted-foreground, --quiet, --primary, --accent, --border, --hairline, --field-border, --focus, --signal-light, --destructive;
-    transition-duration: 300ms;
-    transition-timing-function: var(--motion-ease);
+  [data-entrance] .home-step { animation: home-arrive 800ms var(--motion-ease) var(--step-delay, 0ms) backwards; }
+  .step-search { --step-delay: 120ms; }
+  .step-examples { --step-delay: 220ms; }
+  .domain-card { --step-delay: 320ms; }
+  .price-card { --step-delay: 420ms; }
+  .network-card { --step-delay: 510ms; }
+  .recent-card { --step-delay: 600ms; }
+  .export-card { --step-delay: 680ms; }
+
+  [data-entrance] .query-submit::before {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 28%, color-mix(in srgb, var(--card) 17%, transparent), transparent 72%);
+    content: "";
+    pointer-events: none;
+    animation: shimmer 2.6s ease 300ms both;
   }
 
-  [data-entrance] .home-step { animation: home-arrive 420ms var(--motion-ease) var(--step-delay, 0ms) backwards; }
-  .step-description { --step-delay: 50ms; }
-  .step-search { --step-delay: 100ms; }
-  .step-examples { --step-delay: 150ms; }
-  .step-recent { --step-delay: 200ms; }
+  [data-entrance] :is(.price-stroke, .globe-routes path) {
+    stroke-dasharray: 1;
+    animation: draw-path 2s var(--motion-ease) 300ms backwards;
+  }
+  [data-entrance] .line-detail { animation: reveal-detail 500ms ease 1.4s backwards; }
+  [data-entrance] .dial-arc { animation: draw-dial 1.2s var(--motion-ease) var(--step-delay) backwards; }
+  [data-entrance] .server-stack { animation: reveal-detail 800ms ease var(--step-delay) backwards; }
   .query-input { transition: border-color 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease); }
   .query-submit { transition: background-color 180ms var(--motion-ease), transform 150ms var(--motion-ease); }
   .query-submit:not(:disabled):active { transform: scale(0.97); transition-duration: 100ms; }
   .submit-face > * { transition: opacity 150ms var(--motion-ease); }
-  .example-button { transition: background-color 180ms var(--motion-ease), border-color 180ms var(--motion-ease); }
-  .recent-arrow { transition: transform 180ms var(--motion-ease); }
-  .recent-link:is(:hover, :focus-visible) .recent-arrow { transform: translateX(2px); }
+  .example-button { transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
   .theme-glyph > svg { transition: opacity 250ms var(--motion-ease), transform 250ms var(--motion-ease); }
   .theme-moon { transform: rotate(-90deg) scale(0.8); }
   .dark .theme-sun { transform: rotate(90deg) scale(0.8); }
   .dark .theme-moon { transform: none; }
   .theme-menu[data-state="open"] { animation: theme-menu-in 160ms var(--motion-ease); }
   .theme-menu[data-state="closed"] { animation: theme-menu-in 160ms var(--motion-ease) reverse; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bento-card::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(240px circle at var(--spot-x) var(--spot-y), color-mix(in srgb, var(--foreground) 7%, transparent), transparent);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+  }
+  .bento-card:hover::after { opacity: 1; }
+  .export-files span, .recent-arrow { transition: transform 200ms var(--motion-ease); }
+  .export-card:hover .export-files span:first-child { transform: translate(0, 5px) rotate(-17deg); }
+  .export-card:hover .export-files span:nth-child(2) { transform: translateY(-6px); }
+  .export-card:hover .export-files span:last-child { transform: translate(0, 5px) rotate(17deg); }
+  .recent-link:hover .recent-arrow { transform: translateX(2px); }
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {

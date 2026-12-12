@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./lookup.css";
+@import "./bento.css";
 @import "./spotlight-motion.css";
 @import "./result-motion.css";
 
@@ -9,41 +10,38 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f4f6fb;
-  --foreground: #14203a;
+  --background: #fafafa;
+  --foreground: #18181b;
   --card: #fff;
-  --muted: #edf1f9;
-  --muted-foreground: #485670;
-  --quiet: #546380;
-  --primary: #2d53d0;
-  --primary-foreground: #fff;
-  --accent: #e8efff;
-  --border: #dce3ef;
-  --hairline: #e8edf5;
-  --field-border: #8391ab;
-  --focus: #3058cc;
-  --signal-light: #91b9ff;
-  --destructive: #a63146;
+  --muted: #f1f1f2;
+  --muted-foreground: #52525b;
+  --quiet: #62626b;
+  --accent: #ededee;
+  --border: #dedee1;
+  --hairline: #e8e8eb;
+  --field-border: #a1a1aa;
+  --focus: #047857;
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --signal-light: var(--muted-foreground);
+  --destructive: var(--foreground);
   --radius: 0.625rem;
-  --radius-panel: 1rem;
-  --radius-shell: 1.5rem;
+  --radius-panel: 20px;
+  --panel-gap: 14px;
 }
 
 .dark {
-  --background: #0e1526;
-  --foreground: #edf2ff;
-  --card: #161f34;
-  --muted: #202b44;
-  --muted-foreground: #bfcae1;
-  --quiet: #a4b3cf;
-  --primary: #3e60d8;
-  --accent: #243760;
-  --border: #32405a;
-  --hairline: #29364e;
-  --field-border: #6b7c9f;
-  --focus: #a3baff;
-  --signal-light: #6796ff;
-  --destructive: #ffacb6;
+  --background: #0a0a0b;
+  --foreground: #fafafa;
+  --card: #121214;
+  --muted: #1c1c1f;
+  --muted-foreground: #a1a1aa;
+  --quiet: #909099;
+  --accent: #252528;
+  --border: #232326;
+  --hairline: #29292c;
+  --field-border: #404045;
+  --focus: #34d399;
 }
 
 @media (prefers-contrast: more) {
@@ -86,5 +84,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
