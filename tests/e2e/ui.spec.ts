@@ -18,7 +18,7 @@ async function noOverflow(page: Page) {
   }))
   expect(dimensions.document, 'document must not overflow horizontally').toBeLessThanOrEqual(dimensions.viewport + 1)
   expect(dimensions.body, 'body must not overflow horizontally').toBeLessThanOrEqual(dimensions.viewport + 1)
-  const overflowing = await page.locator('main h1, main [data-slot="card"], main form').evaluateAll(nodes => nodes.filter(node => {
+  const overflowing = await page.locator('main h1, main [data-slot="card"], main form, .bento-card, .registry-wall').evaluateAll(nodes => nodes.filter(node => {
     const { left, right } = node.getBoundingClientRect()
     return left < -1 || right > innerWidth + 1
   }).map(node => node.textContent?.slice(0, 100)))
@@ -32,17 +32,17 @@ test.beforeEach(async ({ page }) => {
 test.describe('首次访问', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test('首次访问默认浅色，并记住手动选择的深色', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' })
+  test('首次访问默认深色，并记住手动选择的浅色', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
-    await expect(page.locator('html')).toHaveClass('light')
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 246, 251)')
+    await expect(page.locator('html')).toHaveClass('dark')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(10, 10, 11)')
     await page.getByRole('button', { name: '切换主题' }).click()
-    await page.getByRole('menuitem', { name: '深色' }).click()
-    await expect(page.locator('html')).toHaveClass('dark')
+    await page.getByRole('menuitem', { name: '浅色' }).click()
+    await expect(page.locator('html')).toHaveClass('light')
     await page.reload()
-    await expect(page.locator('html')).toHaveClass('dark')
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 21, 38)')
+    await expect(page.locator('html')).toHaveClass('light')
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 250, 250)')
   })
 })
 
@@ -116,6 +116,16 @@ test('responsive visual audit of home, long IPv6 results and expanded data', asy
   })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Whois 查询', exact: true })).toBeVisible()
+  await expect(page.locator('.lookup-bento > section')).toHaveCount(5)
+  const layout = await page.locator('.lookup-bento').evaluate(grid => {
+    const css = getComputedStyle(grid)
+    return { width: grid.clientWidth, columns: css.gridTemplateColumns.split(' ').length, gap: css.gap }
+  })
+  const width = page.viewportSize()!.width
+  expect(layout.width).toBeLessThanOrEqual(920)
+  if (width >= 1024) expect(layout.width).toBe(920)
+  expect(layout.columns).toBe(width >= 960 ? 4 : width >= 704 ? 3 : 2)
+  expect(layout.gap).toBe('14px')
   await noOverflow(page)
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true, animations: 'disabled' })
 

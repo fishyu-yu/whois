@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 export function LayoutWrapper({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col selection:bg-primary/20">
+    <div className="flex min-h-svh flex-col selection:bg-signal/25">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3">跳到查询内容</a>
       {children}
       <footer className="mt-auto">

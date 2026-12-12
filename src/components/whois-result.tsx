@@ -464,7 +464,7 @@ export function WhoisResult({ data, onRetry }: WhoisResultProps) {
   const nextEntrance = () => ({ '--result-delay': `${step++ * 50}ms` } as CSSProperties)
 
   return (
-    <div ref={resultRef} className="result-flow w-full min-w-0 space-y-4 pb-4 sm:space-y-5">
+    <div ref={resultRef} className="result-flow grid w-full min-w-0 gap-[var(--panel-gap)] pb-4">
       <section aria-label="查询结果摘要" style={nextEntrance()} className="result-enter result-banner quiet-surface min-w-0 overflow-hidden rounded-2xl">
         <div className="result-summary min-w-0 px-5 py-5 sm:px-7 sm:py-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
@@ -475,7 +475,7 @@ export function WhoisResult({ data, onRetry }: WhoisResultProps) {
               <CircleCheck aria-hidden="true" className="size-3.5 text-signal" /> 查询完成
             </span>
           </div>
-          <h1 className="mt-3.5 font-mono text-[clamp(1.5rem,4vw,2.55rem)] leading-tight font-semibold tracking-tight wrap-anywhere">
+          <h1 className="mt-3.5 font-mono text-[clamp(1.375rem,3.8vw,2.25rem)] leading-tight font-semibold tracking-tight wrap-anywhere">
             {displayQuery}
           </h1>
           {summaryOrganization && <p className="mt-2 whitespace-pre-wrap text-base leading-6 text-muted-foreground">{formatDisplayValue(summaryOrganization)}</p>}
@@ -516,7 +516,7 @@ export function WhoisResult({ data, onRetry }: WhoisResultProps) {
 
       {queryType === 'domain' && <RegistrarPricing style={nextEntrance()} domain={data.query} registrar={normalized.registrar} registrarUrl={normalized.registrarUrl} registrarIanaId={normalized.registrarIanaId} />}
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-[var(--panel-gap)] lg:grid-cols-3">
         {isNetwork ? (
           <Card style={nextEntrance()} className={cn("result-enter min-w-0 gap-0 py-0", dateFields.length ? "lg:col-span-2" : "lg:col-span-3")}>
             <CardHeader className="border-b border-border/60 px-5 py-4 sm:px-5">
@@ -573,7 +573,7 @@ export function WhoisResult({ data, onRetry }: WhoisResultProps) {
                             "min-h-11 max-w-full cursor-help rounded-md px-2.5 py-1.5 text-left text-xs leading-5 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             info.severity === 0 && "bg-accent text-signal",
                             info.severity === 1 && "bg-secondary text-secondary-foreground",
-                            info.severity === 2 && "bg-amber-500/10 text-amber-800 dark:text-amber-300",
+                            info.severity === 2 && "border border-dashed border-foreground/60 text-foreground",
                             info.severity >= 3 && "bg-destructive/10 text-destructive"
                           )}>
                             {info.label}
@@ -616,7 +616,7 @@ export function WhoisResult({ data, onRetry }: WhoisResultProps) {
         )}
       </div>
 
-      {contacts.length > 0 && <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {contacts.length > 0 && <div className="result-contacts grid min-w-0 grid-cols-1 gap-[var(--panel-gap)] md:grid-cols-2">
         {contacts.map(({ title, fields }) => <ContactCard key={title} title={title} fields={fields} style={nextEntrance()} />)}
       </div>}
 

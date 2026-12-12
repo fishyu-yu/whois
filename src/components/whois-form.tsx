@@ -12,9 +12,8 @@
 import { useState, useEffect, useMemo, useRef, type RefObject } from "react"
 import { useMotionReduced } from "@/lib/motion"
 import { SearchLayout } from "@/components/search-layout"
-import { Search, AlertCircle, Ellipsis, ChevronRight, CornerDownLeft } from "lucide-react"
+import { Search, AlertCircle, Ellipsis, CornerDownLeft } from "lucide-react"
 import { BorderBeam } from "@/components/magicui/border-beam"
-import { GridPattern } from "@/components/magicui/grid-pattern"
 import { queryKind } from "@/components/query-kind"
 import { detectQueryType } from "@/lib/query-utils"
 import { normalizeQueryInput } from "@/lib/query-path"
@@ -26,8 +25,6 @@ const examples = [
   { value: '8.8.8.8', type: 'ip' },
   { value: 'AS15169', type: 'asn' },
 ] as const
-
-const gridSquares = [[0, 6], [2, 0], [4, 2], [5, 7], [7, 1], [8, 5], [10, 4]] as const
 
 interface WhoisFormProps {
   onSubmit: (query: string, type: string, dataSource?: string) => void
@@ -104,8 +101,9 @@ export function WhoisForm({ onSubmit, loading, showExamples, defaultValue, input
               onKeyDown={event => { if (event.key === "Enter" && (composingRef.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) event.preventDefault() }}
               value={query} onChange={event => setQuery(event.target.value)}
               aria-invalid={showError} aria-describedby={showError ? 'query-error' : isNormalizedSubdomain ? 'query-domain-hint' : undefined}
-              placeholder="域名 / IP / ASN" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+              placeholder="输入域名、IP 或 ASN" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
               className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base" />
+            {showExamples && !hasQuery && <kbd className="lookup-shortcut" aria-hidden="true">/</kbd>}
             <button type="submit" aria-label="开始查询" disabled={showError || isComposing} className="query-submit">
               <span className="submit-face" aria-hidden="true">
                 <span className="inline-flex items-center gap-1.5">查询<CornerDownLeft className="hidden size-3.5 sm:block" /></span>
@@ -115,13 +113,11 @@ export function WhoisForm({ onSubmit, loading, showExamples, defaultValue, input
           </div>
           {showError && <p id="query-error" role="alert" className="input-note"><AlertCircle size={15} aria-hidden="true" />请输入有效的域名、IP / CIDR 或 ASN（1–4294967295）。</p>}
           {isNormalizedSubdomain && <p id="query-domain-hint" aria-live="polite" className="input-note">将查询注册域名 {normalizedQuery}（已自动移除子域名）</p>}
-          {showExamples && <p className="lookup-shortcut" aria-hidden="true"><kbd>/</kbd> 聚焦查询框</p>}
         </form>
       </SearchLayout>
-      {showExamples && <div role="group" aria-labelledby="lookup-examples-title" className="lookup-examples home-step step-examples">
-        <div className="lookup-map" aria-hidden="true"><GridPattern className="lookup-grid" cell={28} squares={gridSquares} /></div>
-        <h2 id="lookup-examples-title" className="text-base font-semibold">查询示例</h2>
-        <ul className="lookup-examples-list mt-4" role="list">
+      {showExamples && <div role="group" aria-label="查询示例" className="lookup-examples home-step step-examples">
+        <span className="example-label" aria-hidden="true">试试</span>
+        <ul className="lookup-examples-list" role="list">
           {examples.map(({ value, type }) => {
             const { label, Icon } = queryKind(type, value)
             return <li key={value}>
@@ -131,12 +127,9 @@ export function WhoisForm({ onSubmit, loading, showExamples, defaultValue, input
                 if (event.detail === 0) inputRef.current?.focus({ preventScroll: true })
                 submit(value, type)
               }}>
-                <span className="lookup-glyph"><Icon aria-hidden="true" strokeWidth={1.6} className="size-4" /></span>
-                <span className="min-w-0 flex-1">
-                  <span id={`example-kind-${type}`} className="block text-xs text-muted-foreground">{label}</span>
-                  <span id={`example-value-${type}`} className="block font-mono text-sm font-medium wrap-anywhere">{value}</span>
-                </span>
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-signal" />
+                <Icon aria-hidden="true" strokeWidth={1.65} className="size-3.5" />
+                <span id={`example-kind-${type}`} className="sr-only">{label}</span>
+                <span id={`example-value-${type}`}>{value}</span>
               </button>
             </li>
           })}
