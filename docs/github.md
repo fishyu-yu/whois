@@ -2,11 +2,10 @@
 
 [返回 README](../README.md)
 
-本次于 **2026-10-05** 检查 [fishyu-yu/whois][repo] 的仓库元数据与
-Settings → General / Pages 页面，基于现有设置补充首页信息。
-此文记录检查时的状态，后续调整应以 GitHub 页面为准。
+[fishyu-yu/whois][repo] 的常规设置记录于 **2026-10-05**，
+About 简介与 Topics 更新于 **2026-12-13**。后续调整以 GitHub 页面为准。
 
-## 已核实的设置
+## 常规设置（2026-10-05）
 
 | 项目 | 状态 |
 | --- | --- |
@@ -25,26 +24,25 @@ README 的在线入口沿用现有 Website。
 
 ## 首页简介与 Topics
 
-原简介主要介绍域名查询，本次依据已实现功能补充网络资源查询和导出能力。
-保存后的 About 简介为：
+About 简介：
 
-> Whale Whois：可自行部署的 WHOIS / RDAP 查询工具，支持域名、IPv4/IPv6、
-> CIDR 与 ASN，提供注册域名识别、结构化解析和 PNG / JSON / CSV 导出。
-> 基于 Next.js 与 TypeScript。
+> Whale Whois：可自托管的 WHOIS / RDAP 查询工具，支持域名、IPv4/IPv6、CIDR 和 ASN。
+> 提供注册商参考价、HTTP API 和 PNG、JSON、CSV 导出。
 
-原 Topics 为空，本次添加了以下 10 个主题：
+Website：<https://whois.f1shyu.com>
+
+Topics：
 
 ```text
-whois, rdap, domain-lookup, ip-lookup, asn,
-ipv6, cidr, nextjs, typescript, self-hosted
+asn, cidr, domain-lookup, domain-pricing, idn, ip-lookup, ipv4,
+ipv6, nextjs, rdap, self-hosted, typescript, whois
 ```
 
-默认分支、Website、Pages 与仓库功能开关沿用现有设置。
-About 与 Topics 已保存到 GitHub，并通过仓库 API 回读确认。
+About、Website 和 Topics 由 GitHub 仓库设置管理，修改 README 不会同步更新这些字段。
 
 ## 仓库文档与协作入口
 
-新增的文档和模板对应项目现有能力：
+仓库首页、问题表单与 PR 模板对应以下文件：
 
 | 文件 | 用途 |
 | --- | --- |
