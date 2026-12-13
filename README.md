@@ -1,44 +1,63 @@
 # Whale Whois · 域名与网络注册信息查询
 
-![Whale Whois — 域名与网络信息查询](public/logo-lockup.svg)
-
 [![Node.js 22+][node-badge]](package.json)
 [![Next.js 15][next-badge]](package.json)
 [![AGPL-3.0-only][license-badge]](LICENSE)
 
-一个可自行部署的 WHOIS / RDAP 查询工具。输入域名、IP、CIDR 或 ASN，
-即可查看注册信息、查询来源和原始数据，并导出 PNG、JSON 或 CSV。
+Whale Whois 是一个可自托管的中文 WHOIS / RDAP 查询工具。
+输入域名、IP、CIDR 网段或 ASN，就能查看公开注册记录、核对数据来源并导出结果。
+查询域名时，还能查看当前注册商的注册、续费和转入参考价。
 
-**[在线使用][website] · [API 文档](docs/api.md) ·
+**[在线查询][website] · [本地运行](#本地运行) · [API 文档](docs/api.md) ·
 [部署指南](docs/deployment.md) · [反馈问题][issues]**
 
-基于 Next.js 15、React 19、TypeScript 与 Tailwind CSS 4。
-查询无需 API Key、数据库或系统 `whois` 命令。
+[![Whale Whois 深色首页：搜索框、注册商参考价、最近查询与导出示例](docs/images/home-dark.png)][website]
 
-## 功能
+## 试一试
 
-| 能力 | 说明 |
+点击下表中的链接直接查询，或在页面按 `/`、`Ctrl+K`（macOS 为 `⌘K`）
+聚焦搜索框，输入查询值后按回车。搜索框会自动识别类型，也接受 `/baidu.com` 这样的站内路径。
+手机和桌面均可使用，默认深色主题，可切换为浅色。
+
+| 查询类型 | 输入示例 | 实际查询对象 | 可以查看 |
+| --- | --- | --- | --- |
+| 域名 | `www.baidu.com` | [baidu.com][domain] | 注册商、状态、到期时间、DNS 服务器 |
+| IPv4 | `8.8.8.8` | [8.8.8.8][ipv4] | 地址范围、网段和所属组织 |
+| IPv6 | `2001:4860:4860::8888` | [2001:4860:4860::8888][ipv6] | 网络名称和注册机构 |
+| CIDR 网段 | `8.8.8.9/24` | [8.8.8.0/24][cidr] | 覆盖该网段的分配记录 |
+| 自治系统号 | `15169` 或 `as0015169` | [AS15169][asn] | ASN 范围和所属组织 |
+
+- **域名**：自动将中文等国际化域名转为 Punycode，按公共后缀规则识别注册域名。
+  例如，输入 `www.xx.edu.kg` 会提示将查询 `xx.edu.kg`；不能只输入 `edu.kg`。
+- **网络资源**：支持 IPv4 和 IPv6 网段，覆盖 ARIN、RIPE NCC、APNIC、LACNIC
+  和 AFRINIC 五大区域互联网注册机构。CIDR 会清除主机位，ASN 会统一为 `AS` 加数字。
+  注册地区不代表 IP 实时位置，分配记录也不代表实时 BGP 路由。
+
+## 阅读与保存结果
+
+网页优先使用 RDAP，必要时回退到 TCP WHOIS。结果顶部会标明实际来源和查询时间。
+可分别展开「全部查询字段」和「原始查询数据」核对细节，也可单独复制 DNS 服务器地址。
+注册机构可能隐去联系人信息，实际字段以公开记录为准。
+
+**注册商参考价**由 [Nazhumi](https://www.nazhumi.com/) 提供。
+只有当前注册商和完整后缀（如 `co.uk`）都匹配时才显示对应标准价，保留原币种。
+报价不是域名估值。报价请求失败时，可单独重试，不影响查看注册记录。
+
+| 想做什么 | 操作 |
 | --- | --- |
-| 域名查询 | 支持通用域名、国别域名和中文域名，自动转换 IDN/Punycode |
-| 注册域名识别 | 按公共后缀规则移除子域名，保留 `co.uk`、`edu.kg` 等多级后缀 |
-| 注册商报价 | 仅显示 Nazhumi 中与注册商和完整后缀同时匹配的注册、续费、转入标准价 |
-| 网络查询 | 支持 IPv4、IPv6、CIDR 和 ASN，覆盖五大区域互联网注册机构 |
-| 双协议查询 | 优先 RDAP，不可用时回退 TCP WHOIS；API 可指定数据源 |
-| 结果阅读 | 展示结构化字段和实际来源，详情与原始数据可独立展开 |
-| 分享与导出 | 查询地址可直接分享；支持 PNG、JSON、CSV 和复制原始数据 |
-| 主题与历史 | 适配手机和桌面，支持浅色/深色主题及浏览器本地查询历史 |
+| 分享查询 | 复制地址栏链接。对方打开链接后会重新查询，不会看到你当时的快照。 |
+| 保存图片 | 选择「导出图片」，在浏览器生成当前主题的 PNG，包含折叠的结构化字段，不含原始文本。 |
+| 处理数据 | 下载 JSON 或 CSV，或点击「复制」获取原始查询数据。 |
+| 再查一次 | 点击首页最近 3 条记录，或打开「查询历史」重新查询、逐条删除或清空。 |
 
-网络结果反映资源的注册与分配信息，不代表 IP 的实时地理位置或 BGP 路由。
-可查询字段取决于注册机构公开的数据，部分联系人信息可能被隐去。
+历史记录仅保存在当前浏览器，最多 20 条，不跨设备同步。分享链接会公开查询值；
+公开导出文件前，请检查其中是否包含联系人等个人信息。
 
-域名结果单独加载 [Nazhumi 域名比价](https://www.nazhumi.com/) 的标准报价，
-保留来源币种，不是域名估值。无法唯一识别注册商或没有对应后缀时不显示金额；
-不会借用其他注册商的低价。
+## 本地运行
 
-## 快速开始
-
-准备 Git、Node.js 22 或更新版本及 npm。
-推荐使用 [.nvmrc](.nvmrc) 指定的 Node.js 24。
+项目基于 Next.js 15、React 19、TypeScript 和 Tailwind CSS 4。
+准备 Git、npm 和 Node.js 22 或更新版本，推荐使用 [.nvmrc](.nvmrc) 指定的 Node.js 24。
+默认无需配置 `.env`、API Key、数据库或系统 `whois` 命令。
 
 ```bash
 git clone https://github.com/fishyu-yu/whois.git
@@ -47,101 +66,67 @@ npm ci
 npm run dev
 ```
 
-打开 <http://localhost:3000>。默认无需创建 `.env` 文件。
-更换端口可运行 `npm run dev -- -p 3001`。
-
-## 使用示例
-
-在搜索框输入查询值，或将查询路径拼接到站点地址后直接访问：
-
-| 查询类型 | 输入示例 | 查询路径 |
-| --- | --- | --- |
-| 域名 | `baidu.cn` | `/baidu.cn` |
-| 子域名 | `www.qq.com` | `/qq.com` |
-| 多级后缀域名 | `www.xx.edu.kg` | `/xx.edu.kg` |
-| IPv4 | `8.8.8.8` | `/8.8.8.8` |
-| IPv6 | `2001:4860::8888` | `/2001:4860::8888` |
-| IPv4 网段 | `8.8.8.9/24` | `/8.8.8.0/24` |
-| IPv6 网段 | `2001:4860::/32` | `/2001:4860::/32` |
-| ASN | `15169` 或 `AS15169` | `/AS15169` |
-
-域名查询会提示移除子域名后的目标；CIDR 会清除主机位，ASN 会统一格式。
-仅输入 `co.uk`、`edu.kg` 等公共后缀时会提示输入错误。
-搜索框也接受 `/baidu.cn` 这样的站内查询路径。
-
-「全部查询字段」与「原始查询数据」默认收起，可点击标题独立展开。
-PNG 在浏览器本地生成，保留当前主题、查询时间和全部结构化字段，
-即使详情收起也会完整导出；原始数据请使用 JSON 或 CSV 保存。
-查询历史最多保存 20 条，仅存于当前浏览器，不在设备间同步。
+打开 <http://localhost:3000>。如需更换端口，使用 `npm run dev -- -p 3001`。
 
 ## HTTP API
 
-GET 与 POST 共用查询逻辑，支持自动识别类型和指定数据源：
-
-```text
-GET /api/whois?q=baidu.cn&dataSource=auto
-GET /api/whois?q=8.8.8.0%2F24&type=ip
-GET /api/whois?q=AS15169&type=asn
-```
-
-```http
-POST /api/whois
-Content-Type: application/json
-
-{
-  "query": "baidu.cn",
-  "type": "domain",
-  "dataSource": "auto"
-}
-```
-
-成功响应包含 `query`、`type`、`success`、`data` 和 `error`。
-完整参数、来源选择、响应字段、状态码与缓存规则见 [API 文档](docs/api.md)。
-
-## 部署
-
-生产站点托管在 EdgeOne。应用包含服务端查询 API，自行托管时可用 Node.js 运行：
+`/api/whois` 支持 GET 和 POST。GET 使用 `q`，POST 使用 JSON 字段 `query`。
+省略 `type` 和 `dataSource` 时，服务会自动识别查询类型并选择数据源。
 
 ```bash
-npm ci
+curl -G 'http://localhost:3000/api/whois' --data-urlencode 'q=8.8.8.9/24'
+```
+
+```bash
+curl 'http://localhost:3000/api/whois' \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"baidu.com","type":"domain","dataSource":"auto"}'
+```
+
+成功时，`query` 是规范化后的查询值。上面的网段示例会返回 `8.8.8.0/24`。
+读取 `data.parsed` 获取结构化字段，`data.dataSource` 获取实际来源，
+`data.raw` 获取查询文本。域名报价由 `POST /api/pricing` 单独提供。
+完整参数、原始 RDAP 数据、错误码和缓存规则见 [API 文档](docs/api.md)。
+
+## 自行部署
+
+在线站点 [whois.f1shyu.com][website] 使用 EdgeOne。
+自行部署时，在安装依赖后构建并启动 Node.js 服务：
+
+```bash
 npm run build
 npm start
 ```
 
-发布前的网络要求与上线检查见 [部署指南](docs/deployment.md)。
-GitHub 仓库默认分支为 `master`，现有网站入口为 [whois.f1shyu.com][website]。
-GitHub Pages 当前未启用；它的静态托管无法直接运行本项目的查询 API。
+本项目依赖服务端查询 API，不能仅用 GitHub Pages 等静态托管服务运行。
+部署前请确认服务器允许以下出站连接：
 
-部署环境必须能访问 IANA 和各注册机构的 HTTP/HTTPS 服务，
-并允许 TCP 43 出站以支持 `.cn` 等依赖 WHOIS 的查询。
-上游限流、超时及注册局授权会影响可用性，`.es` 还需要出站 IP 授权。
+- **HTTP/HTTPS**：访问 IANA 和注册机构的 RDAP 服务。
+- **TCP 43**：用于 `.cn` 等 WHOIS 查询及协议回退。`.es` 还需注册局授权出站 IP。
+- **HTTPS 至 `www.nazhumi.com`**：仅用于域名报价，不向该服务发送完整域名。
 
-## 文档与验证
+更多网络限制、缓存设置和上线检查见 [部署指南](docs/deployment.md)。
 
-| 文档 | 内容 |
-| --- | --- |
-| [API 文档](docs/api.md) | 参数、响应、数据源、规范化与缓存 |
-| [部署指南](docs/deployment.md) | Node.js、EdgeOne、网络要求及上线检查 |
-| [开发与测试](docs/development.md) | 本地检查、浏览器回归、实网验证与代码导航 |
-| [贡献指南](CONTRIBUTING.md) | 问题反馈、开发流程和 PR 要求 |
-| [GitHub 仓库设置](docs/github.md) | 已核实的首页设置、分支与 Pages 状态 |
-| [国别域名验证报告](docs/cctld-verification.md) | 国别注册局的历史实测与限制 |
-| [IP / ASN 验收报告](docs/network-verification.md) | 网络资源查询的历史实测与限制 |
+## 开发与贡献
 
-验收报告中的结果对应各自标注的日期与环境，不代表上游服务始终可用。
-单元与 API 测试使用模拟响应和本地 TCP 服务；实网验证另行运行。
+欢迎通过 [Issues][issues] 反馈问题或提交 Pull Request。
+请先阅读 [贡献指南](CONTRIBUTING.md)，提交样例时移除个人信息和凭据。
 
-## 参与贡献
-
-欢迎通过 [Issues][issues] 反馈查询异常或提出功能建议，
-也可以提交 Pull Request 改进解析、查询兼容性、界面或文档。
-开始前请阅读 [贡献指南](CONTRIBUTING.md)，提交样例时移除个人信息和凭据。
+- [开发与测试](docs/development.md)：本地测试、浏览器回归、实网验证和代码导航。
+- [国别域名验证报告](docs/cctld-verification.md) 和 [IP / ASN 验收报告](docs/network-verification.md)：
+  结果仅对应报告标注的日期与环境，不保证上游服务始终可用。
+- [GitHub 仓库设置](docs/github.md)：About、主题标签、默认分支与协作入口。
 
 ## 许可证
 
-本项目使用 **AGPL-3.0-only**，许可条款见 [LICENSE](LICENSE)。
+本项目使用 [AGPL-3.0-only](LICENSE)。第三方组件说明见 [第三方声明](THIRD_PARTY_NOTICES.md)。
 
 [website]: https://whois.f1shyu.com
+[domain]: https://whois.f1shyu.com/baidu.com
+[ipv4]: https://whois.f1shyu.com/8.8.8.8
+[ipv6]: https://whois.f1shyu.com/2001:4860:4860::8888
+[cidr]: https://whois.f1shyu.com/8.8.8.0/24
+[asn]: https://whois.f1shyu.com/AS15169
 [issues]: https://github.com/fishyu-yu/whois/issues
 [node-badge]: https://img.shields.io/badge/Node.js-%E2%89%A522-43853D?logo=node.js&logoColor=white
 [next-badge]: https://img.shields.io/badge/Next.js-15-000000?logo=next.js&logoColor=white
