@@ -50,6 +50,20 @@ test('legal names, verified IDs and exact directory names agree; affiliates and 
   assert.throws(() => readDirectory({ registrars: [{ ...cf, active: 'false' }] }))
 })
 
+test('DNSPod RDAP and CNNIC records match Tencent Cloud but a shared endpoint is not an identity', () => {
+  const cloud = { key: 'tencent', name: '腾讯云', url: 'https://cloud.tencent.com/', active: true }
+  const rows = [cloud, cf]
+  const rdap = 'https://rdap.dnspod.com'
+  assert.equal(matchRegistrar(rows, hints('DNSPod, Inc.', '1697', rdap)), cloud)
+  assert.equal(matchRegistrar(rows, hints('烟台帝思普网络科技有限公司')), cloud)
+  assert.equal(matchRegistrar(rows, hints('', '1697', 'http://www.dnspod.cn')), cloud)
+  for (const other of [hints('', '', rdap), hints('DNSPod, Inc.', '3755', rdap),
+    hints('', '3793', 'https://rdap.dnspod.cn/'), hints('Cloudflare', '1697'),
+    hints('DNSPod, Inc.', '1697', 'https://rdap.dnspod.com.example.test')]) {
+    assert.equal(matchRegistrar(rows, other), null)
+  }
+})
+
 test('single standard quote keeps original currency, zero, missing categories and source time', () => {
   assert.deepEqual(readQuote(point, nc, 'co.uk'), {
     registrarCode: 'namecheap', registrarName: 'namecheap', suffix: 'co.uk', currency: 'USD',

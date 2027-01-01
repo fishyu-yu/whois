@@ -23,6 +23,65 @@ Name Server: ns2.example.cn`, 'example.cn')
   assert.equal(parsed.roid, 'test-cn')
 })
 
+test('TWNIC registration service provider is also exposed as registrar', () => {
+  const parsed = parseWhoisResult('Domain Name: example.tw\nRegistration Service Provider: TWNIC')
+  assert.equal(parsed.registration_service_provider, 'TWNIC')
+  assert.equal(parsed.registrar, 'TWNIC')
+})
+
+test('KISA agency keeps its original value and loses only a trailing web link for display', () => {
+  for (const [agency, expected] of [
+    ['Whois Corp.(http://whois.co.kr)', 'Whois Corp.'],
+    ['KISA(http://www.kisa.or.kr)', 'KISA'],
+    ['Example (KR) (https://example.kr/)', 'Example (KR)'],
+    ['Example (KR)', 'Example (KR)'],
+  ]) {
+    const parsed = parseWhoisResult(`Domain Name : example.kr\nAuthorized Agency : ${agency}`)
+    assert.equal(parsed.authorized_agency, agency)
+    assert.equal(parsed.registrar, expected)
+  }
+})
+
+test('Registro .it prefers the registrar organization to its handle and preserves other contacts', () => {
+  const parsed = parseWhoisResult(`Domain: example.it
+Registrant
+  Organization:     Domain Owner
+Registrar
+  Organization:     MarkMonitor International Limited
+  Name:             MARKMONITOR-REG
+Admin Contact
+  Organization:     Domain Admin`)
+  assert.equal(parsed.registrar, 'MarkMonitor International Limited')
+  assert.equal(parsed.name, 'MARKMONITOR-REG')
+  assert.deepEqual(parsed.organization, ['Domain Owner', 'MarkMonitor International Limited', 'Domain Admin'])
+  assert.equal(parseWhoisResult('Domain: example.it\nRegistrar\n  Name: EXAMPLE-REG').registrar, 'EXAMPLE-REG')
+  const wrapped = 'Domain: example.it\nRegistrar\n  Organization:\n    Example Ltd\n  Name: EXAMPLE-REG'
+  assert.equal(parseWhoisResult(wrapped).registrar, 'Example Ltd')
+  assert.equal(parseWhoisResult('Domain: example.it\nRegistrar\n  Organization:\n  Name: EXAMPLE-REG').registrar, 'EXAMPLE-REG')
+  assert.equal(parseWhoisResult('Domain: example.it\nRegistrar\n  Organization:\n    Admin Contact\n      Organization: Admin').registrar, undefined)
+})
+
+test('only indented fields within the Registrar section count', () => {
+  for (const boundary of ['Admin Contact\n  ', '  Admin Contact\n    ', '  Admin Contact:\n    ', 'Registrant\n  ', '\n  ', '']) {
+    const parsed = parseWhoisResult(`Domain: example.it\nRegistrar\n  Web: https://example.it\n${boundary}Organization: Not a registrar`)
+    assert.equal(parsed.registrar, undefined)
+  }
+})
+
+test('registry-specific fields do not turn contacts or unrelated providers into registrars', () => {
+  const contacts = 'Registration Service Provider:\n  Provider\n  support@example.test\n  +1.1234567'
+  assert.equal(parseWhoisResult(`Domain Name: example.tw\n${contacts}`).registrar, undefined)
+  assert.equal(parseWhoisResult('Domain Name: example.com\nRegistration Service Provider: Reseller').registrar, undefined)
+  assert.equal(parseWhoisResult('Domain: example.it\nRegistration Service Provider: Reseller\nRegistrar\n  Organization: Actual').registrar, 'Actual')
+})
+
+test('standard registrar fields take priority over registry-specific fallbacks', () => {
+  for (const fallback of ['Domain: example.tw\nRegistration Service Provider: Provider', 'Domain: example.kr\nAuthorized Agency : Agency', 'Domain: example.it\nRegistrar\n  Organization: Agency']) {
+    assert.equal(parseWhoisResult(`${fallback}\nRegistrar: Primary`).registrar, 'Primary')
+    assert.equal(parseWhoisResult(`Registrar Name: Primary\n${fallback}`).registrar, 'Primary')
+  }
+})
+
 test('explicit unregistered messages do not match disclaimers or outages', () => {
   for (const text of ['No matching record.', 'No match for "example.cn".', 'NOT FOUND', 'Status: available']) {
     assert.equal(isDomainUnregisteredFromWhois(text), true, text)

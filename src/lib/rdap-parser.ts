@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * RDAP数据解析器
  * 将RDAP响应转换为统一的WHOIS格式
  */
 
-import { RDAPResponse, RDAPEntity, RDAPEvent } from './rdap-client';
+import { domainToASCII } from 'node:url';
+import type { RDAPResponse, RDAPEntity, RDAPEvent } from './rdap-client';
 
 export interface ParsedRDAPData {
   domain_name?: string;
@@ -92,6 +92,7 @@ function parseVCard(vcardArray: any[]): any {
   }
 
   const properties = vcardArray[1];
+  if (!Array.isArray(properties)) return {};
   const result: any = {};
 
   const toText = (value: any): string => {
@@ -111,7 +112,7 @@ function parseVCard(vcardArray: any[]): any {
   };
 
   for (const prop of properties) {
-    if (!Array.isArray(prop) || prop.length < 4) continue;
+    if (!Array.isArray(prop) || prop.length < 4 || typeof prop[0] !== 'string') continue;
 
     const [name, params, , value] = prop;
     
@@ -170,14 +171,14 @@ function parseVCard(vcardArray: any[]): any {
  * 根据角色查找实体
  */
 function findEntityByRole(entities: RDAPEntity[] | undefined, role: string): RDAPEntity | undefined {
-  if (!entities) return undefined;
+  if (!Array.isArray(entities)) return undefined;
 
   const pending = [...entities];
   while (pending.length > 0) {
     const entity = pending.shift();
     if (!entity) continue;
-    if (entity.roles?.includes(role)) return entity;
-    if (entity.entities?.length) pending.push(...entity.entities);
+    if (Array.isArray(entity.roles) && entity.roles.includes(role)) return entity;
+    if (Array.isArray(entity.entities)) pending.push(...entity.entities);
   }
 
   return undefined;
@@ -251,10 +252,32 @@ function parseEvents(events: RDAPEvent[] | undefined): { [key: string]: string }
   return result;
 }
 
-/**
- * 解析RDAP响应
- */
-export function parseRDAPResponse(rdapData: RDAPResponse): ParsedRDAPData {
+function getRegistrarIanaId(entity: RDAPEntity): string | undefined {
+  if (!Array.isArray(entity.publicIds)) return undefined;
+  for (const pid of entity.publicIds) {
+    if (!pid || typeof pid !== 'object') continue;
+    const type = String(pid.type || '').toLowerCase();
+    if (!type.includes('iana') || !type.includes('registrar')) continue;
+    const identifier = String(pid.identifier || pid.id || '').trim();
+    if (identifier) return identifier;
+  }
+}
+
+function registryRegistrarName(referral: RDAPResponse, registry: RDAPResponse, referralId?: string): string | undefined {
+  if (referral.objectClassName !== 'domain' || registry.objectClassName !== 'domain') return;
+  const domain = domainToASCII(referral.ldhName || referral.unicodeName || '');
+  if (!domain || domain !== domainToASCII(registry.ldhName || registry.unicodeName || '')) return;
+
+  // 共享 RDAP 服务的注册商可能不同，不能依据转介网址认定身份。
+  const entity = findEntityByRole(registry.entities, 'registrar');
+  if (!entity?.vcardArray) return;
+  const registryId = getRegistrarIanaId(entity);
+  if (referralId && registryId && referralId !== registryId) return;
+  const card = parseVCard(entity.vcardArray);
+  return card.name || card.organization;
+}
+
+export function parseRDAPResponse(rdapData: RDAPResponse, registry?: RDAPResponse): ParsedRDAPData {
   const result: ParsedRDAPData = {};
 
   // 基本域名信息
@@ -312,16 +335,8 @@ export function parseRDAPResponse(rdapData: RDAPResponse): ParsedRDAPData {
         }
       }
       // 解析注册商 IANA ID（部分 RDAP 在 publicIds 中提供）
-      if (!result.registrar_iana_id && Array.isArray(registrarEntity.publicIds)) {
-        for (const pid of registrarEntity.publicIds) {
-          if (!pid || typeof pid !== 'object') continue;
-          const t = String((pid as any).type || '').toLowerCase();
-          if (t.includes('iana') && t.includes('registrar')) {
-            result.registrar_iana_id = String((pid as any).identifier || (pid as any).id || '').trim();
-            if (result.registrar_iana_id) break;
-          }
-        }
-      }
+      const ianaId = getRegistrarIanaId(registrarEntity);
+      if (ianaId) result.registrar_iana_id = ianaId;
     }
 
     // 查找注册人
@@ -363,6 +378,11 @@ export function parseRDAPResponse(rdapData: RDAPResponse): ParsedRDAPData {
         result.registrar_abuse_contact_phone = abuseInfo.phone;
       }
     }
+  }
+
+  if (!result.registrar && registry) {
+    const name = registryRegistrarName(rdapData, registry, result.registrar_iana_id);
+    if (name) result.registrar = name;
   }
 
   // 回退：如果实体中未提供 port43，则尝试使用顶层 port43 作为 WHOIS 服务器

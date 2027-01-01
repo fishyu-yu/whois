@@ -28,8 +28,43 @@ const aliases: Record<string, string> = {
   registrant_contact_email: 'registrant_email',
 }
 
+function registryRegistrar(fields: WhoisFields, lines: string[]): string | undefined {
+  if (typeof fields.domain_name !== 'string') return
+  const domain = fields.domain_name.toLowerCase()
+  if (domain.endsWith('.tw') && typeof fields.registration_service_provider === 'string') {
+    return fields.registration_service_provider
+  }
+  if (domain.endsWith('.kr') && typeof fields.authorized_agency === 'string') {
+    return fields.authorized_agency.replace(/\(https?:\/\/[^\s()]+\)$/i, '').trimEnd()
+  }
+  if (!domain.endsWith('.it')) return
+
+  // Registro .it repeats Organization and Name under both registrar and contact headings.
+  const start = lines.findIndex(line => /^Registrar\s*$/i.test(line))
+  if (start < 0) return
+  let handle: string | undefined
+  for (let i = start + 1; i < lines.length; i++) {
+    const field = lines[i].match(/^(\s+)(Organization|Name|Web|DNSSEC):\s*(.*)$/i)
+    if (!field) break
+    const key = field[2].toLowerCase()
+    if (key !== 'organization' && key !== 'name') continue
+    let value = field[3].trim()
+    if (!value) {
+      const next = lines[i + 1]?.match(/^(\s+)([^:\s][^:]*)$/)
+      if (!next || next[1].length <= field[1].length) continue
+      value = next[2].trim()
+      if (/^(?:Registrant|Admin Contact|Technical Contacts?|Nameservers)$/i.test(value)) break
+      i++
+    }
+    if (key === 'organization' && value) return value
+    if (key === 'name' && value) handle = value
+  }
+  return handle
+}
+
 export function parseWhoisResult(raw: string): WhoisFields {
   const parsed: WhoisFields = {}
+  const lines = raw.split(/\r?\n/)
   let blockKey = ''
   const append = (key: string, value: string) => {
     if (!value) return
@@ -37,7 +72,7 @@ export function parseWhoisResult(raw: string): WhoisFields {
     parsed[key] = previous ? [...(Array.isArray(previous) ? previous : [previous]), value] : value
   }
 
-  for (const line of raw.split(/\r?\n/)) {
+  for (const line of lines) {
     if (!line.trim()) { blockKey = ''; continue }
     if (/^\s*[%#>]/.test(line)) continue
     // JPRS uses [Domain Name] and a. [Domain Name]; Nominet uses indented blocks.
@@ -56,6 +91,7 @@ export function parseWhoisResult(raw: string): WhoisFields {
   for (const [key, canonical] of Object.entries(aliases)) {
     if (parsed[key] && !parsed[canonical]) parsed[canonical] = parsed[key]
   }
+  if (!parsed.registrar) append('registrar', registryRegistrar(parsed, lines) || '')
   if (typeof parsed.domain_name === 'string' && /\s+Bundled Domain Name:/i.test(parsed.domain_name)) {
     const [domain, bundled] = parsed.domain_name.split(/\s+Bundled Domain Name:\s*/i)
     parsed.domain_name = domain.trim()

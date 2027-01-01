@@ -148,8 +148,13 @@ test('responsive visual audit of home, long IPv6 results and expanded data', asy
   expect(errors, 'the rendered UI does not emit browser errors').toEqual([])
 })
 
-test('顶部随页面滚动，快速查询聚焦表单，页脚显示指定版权', async ({ page }) => {
+test('顶部随页面滚动，快速查询聚焦表单，首页与结果页保留备案和版权', async ({ page }) => {
   await page.goto('/')
+  const footer = page.getByRole('contentinfo')
+  const filing = footer.getByRole('link', { name: '粤ICP备2026217157号-1', exact: true })
+  await expect(filing).toBeVisible()
+  await expect(filing).toHaveAttribute('href', 'https://beian.miit.gov.cn/')
+  await expect(filing).toHaveAttribute('target', '_blank')
   const header = page.getByRole('banner')
   const input = page.getByRole('textbox', { name: inputName })
   const quickSearch = header.getByRole('button', { name: '快速查询' })
@@ -168,8 +173,10 @@ test('顶部随页面滚动，快速查询聚焦表单，页脚显示指定版�
   await expect(page.getByRole('heading', { name: 'example.com', exact: true })).toBeVisible()
   if (fullNavigation) await expect(home).not.toHaveAttribute('aria-current', 'page')
   await page.getByRole('button', { name: '全部查询字段', exact: true }).click()
-  const copyright = page.getByRole('contentinfo').getByText('© 2008-2026 Whale Network Inc.', { exact: true })
+  const year = new Date().toLocaleDateString('en', { year: 'numeric', timeZone: 'Asia/Shanghai' })
+  const copyright = footer.getByText(`© 2008-${year} Whale Network Inc.`, { exact: true })
   await expect(copyright).toBeVisible()
+  await expect(filing).toBeVisible()
   await copyright.scrollIntoViewIfNeeded()
   await expect.poll(async () => (await header.boundingBox())?.y).toBeLessThan(-40)
   await noOverflow(page)
