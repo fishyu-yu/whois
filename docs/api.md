@@ -84,6 +84,12 @@ API 不接受搜索框专用的 `/baidu.cn` 形式站内路径。
 `registrar` 不保证一定返回注册商数据；实际来源由响应中的
 `data.dataSource` 表示。
 
+`data.parsed.registrar` 优先使用注册商 RDAP 中的名称或组织名。
+如果注册商只提供编号等信息（例如 DNSPod），则从同一域名的注册局记录补全名称；
+双方 IANA 注册商编号冲突时不补全。此操作不改变数据来源或两份原始响应。
+WHOIS 也会识别 `.tw` 的 `Registration Service Provider`、`.kr` 的
+`Authorized Agency` 和 `.it` 的 `Registrar` 段内的 `Organization`。
+
 域名 RDAP 明确返回未注册时直接返回 404，不再回退 WHOIS。
 网络 RDAP 返回 404 时，`auto` 会通过 WHOIS 再次核实；
 显式指定 `rdap` 则返回 RDAP 错误，不切换来源。

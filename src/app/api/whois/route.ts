@@ -68,7 +68,8 @@ async function performQuery(query: string, type: string, dataSource: DataSource)
       try {
         const rdap = await queryDomainRDAP(query)
         if (!rdap) throw new Error('RDAP 服务未返回域名记录')
-        const parsed = parseRDAPResponse(rdap)
+        const registry = rdap.rdapSource === 'registrar' ? rdap.registryRaw : undefined
+        const parsed = parseRDAPResponse(rdap, registry)
         result = {
           query, type, raw: rdapToWhoisText(parsed), parsed,
           timestamp: new Date().toISOString(),

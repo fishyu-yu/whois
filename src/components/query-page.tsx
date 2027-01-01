@@ -10,7 +10,6 @@ import { LookupBento, RegistryWall } from "@/components/lookup-bento"
 import { MOTION_EASE, useMotionReduced } from "@/lib/motion"
 import { WhoisForm } from "@/components/whois-form"
 import { QuerySkeleton } from "@/components/query-skeleton"
-import { LayoutWrapper } from "@/components/layout-wrapper"
 import { Header } from "@/components/header"
 import { HistoryPanel } from "@/components/history-panel"
 import type { HistoryItem } from "@/components/history-list"
@@ -167,7 +166,7 @@ export function QueryPage() {
   const openHistory = () => setShowHistory(true)
   const focusSearch = () => inputRef.current?.focus()
 
-  return <LayoutWrapper>
+  return <>
     <Header isHome={!isCompact} onHistoryClick={openHistory} onFocusSearch={focusSearch} />
     <main id="main-content" data-entrance={(!hasQueried && !isCompact) || undefined} className={cn("lookup-main page-width flex-1", isCompact && "lookup-main-compact")}>
       <section aria-label="注册信息查询" className={cn("lookup-shell", isCompact && "lookup-shell-compact")}>
@@ -199,5 +198,5 @@ export function QueryPage() {
     </main>
     <HistoryPanel open={showHistory} onClose={() => setShowHistory(false)} history={history} activeQuery={activeQuery} onSelect={reopen}
       onClear={() => changeHistory(() => [])} onDelete={item => changeHistory(previous => previous.filter(h => h.query !== item.query || h.type !== item.type))} />
-  </LayoutWrapper>
+  </>
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test, mock } from 'node:test'
 import { queryDomainRDAP, isRDAPSupported } from '../src/lib/rdap-client'
+import { parseRDAPResponse } from '../src/lib/rdap-parser'
 
 const calls: string[] = []
 let responseFor: (url: string) => Response = () => new Response('{}', { status: 500 })
@@ -33,6 +34,41 @@ test('invalid, empty, error, and mismatched RDAP payloads are rejected', async (
     responseFor = () => Response.json(data)
     await assert.rejects(queryDomainRDAP('invalid.com'), /RDAP query failed/)
   }
+})
+
+test('registrar name precedence is referral fn, referral org, then the same domain’s registry', () => {
+  const domain = { objectClassName: 'domain', ldhName: 'xn--fiq228c.com' }
+  const registrar = { objectClassName: 'entity', roles: ['registrar'] }
+  const registry = {
+    objectClassName: 'domain', unicodeName: '中文.COM',
+    entities: [{ ...registrar, publicIds: [{ type: 'IANA Registrar ID', identifier: '1068' }],
+      vcardArray: ['vcard', [['org', {}, 'text', ['NameCheap, Inc.']], ['email', {}, 'text', 'other@example.test']]] }],
+  }
+  const parse = (fn: string, org: string) => parseRDAPResponse({ ...domain, entities: [{ ...registrar,
+    publicIds: [{ type: 'IANA Registrar ID', id: 1068 }],
+    vcardArray: ['vcard', [['fn', {}, 'text', fn], ['org', {}, 'text', org]]],
+  }] }, registry)
+  assert.equal(parse('Name', 'Company').registrar, 'Name')
+  assert.equal(parse('  ', 'Company').registrar, 'Company')
+  assert.equal(parse('', '').registrar, 'NameCheap, Inc.')
+  assert.deepEqual(parseRDAPResponse(domain, registry), { domain_name: 'XN--FIQ228C.COM', registrar: 'NameCheap, Inc.' })
+})
+
+test('a shared RDAP URL, another domain or conflicting IANA IDs cannot supply a registrar name', () => {
+  const domain = { objectClassName: 'domain', ldhName: 'example.com' }
+  const entity = { objectClassName: 'entity', roles: ['registrar'], links: [{ rel: 'related', href: 'https://rdap.dnspod.com' }] }
+  const referral = { ...domain, entities: [{ ...entity, publicIds: [{ type: 'IANA Registrar ID', identifier: '3755' }] }] }
+  const record = { ...entity, vcardArray: ['vcard', [['fn', {}, 'text', 'DNSPod, Inc.']]] }
+  const registry = { ...domain, entities: [record] }
+  assert.equal(parseRDAPResponse(referral).registrar, undefined)
+  assert.equal(parseRDAPResponse(referral, { ...registry, ldhName: 'elsewhere.com' }).registrar, undefined)
+  assert.equal(parseRDAPResponse(referral, { ...registry, objectClassName: 'entity' }).registrar, undefined)
+  assert.equal(parseRDAPResponse(referral, { ...domain, entities: [{ ...record, roles: ['registrant'] }] }).registrar, undefined)
+  const conflict = { ...record, publicIds: [{ type: 'IANA Registrar ID', identifier: '1697' }] }
+  const result = parseRDAPResponse(referral, { ...domain, entities: [conflict] })
+  assert.equal(result.registrar, undefined)
+  assert.equal(result.registrar_iana_id, '3755')
+  assert.equal(parseRDAPResponse(domain, { ...domain, entities: [{ ...record, vcardArray: ['vcard', null] }] }).registrar, undefined)
 })
 
 test('registrar failure retains registry data; source preference has an independent cache', async () => {
