@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test, mock } from 'node:test'
 import { queryDomainRDAP, isRDAPSupported } from '../src/lib/rdap-client'
-import { parseRDAPResponse } from '../src/lib/rdap-parser'
 
 const calls: string[] = []
 let responseFor: (url: string) => Response = () => new Response('{}', { status: 500 })
@@ -46,58 +45,4 @@ test('registrar failure retains registry data; source preference has an independ
     ...(url.includes('registrar.example') ? {} : { links: [{ rel: 'related', type: 'application/rdap+json', href: 'https://registrar.example/domain/preference.com' }] }) })
   assert.equal((await queryDomainRDAP('preference.com'))?.rdapSource, 'registrar')
   assert.equal((await queryDomainRDAP('preference.com', { preferSource: 'registry' }))?.rdapSource, 'registry')
-})
-
-test('registry fallback fills just the missing registrar name and honors fn and org', () => {
-  const domain = { objectClassName: 'domain', ldhName: 'example.com' }
-  const entity = { objectClassName: 'entity', roles: ['registrar'] }
-  const registry = {
-    ...domain, ldhName: 'EXAMPLE.COM', status: ['inactive'],
-    entities: [{ ...entity, vcardArray: ['vcard', [
-      ['fn', {}, 'text', ''], ['org', {}, 'text', 'Registry name'], ['email', {}, 'text', 'registry@example.com'],
-    ]] }],
-  }
-  assert.deepEqual(parseRDAPResponse(domain, registry), { domain_name: 'EXAMPLE.COM', registrar: 'Registry name' })
-  for (const [fn, org, expected] of [
-    ['Registrar name', 'Registrar org', 'Registrar name'],
-    ['', 'Registrar org', 'Registrar org'],
-    ['  ', '', 'Registry name'],
-  ]) {
-    const vcardArray = ['vcard', [['fn', {}, 'text', fn], ['org', {}, 'text', org]]]
-    assert.equal(parseRDAPResponse({ ...domain, entities: [{ ...entity, vcardArray }] }, registry).registrar, expected)
-  }
-})
-
-test('registry fallback rejects conflicting identities and never infers names from links or untrusted metadata', () => {
-  const entity = { objectClassName: 'entity', roles: ['registrar'] }
-  const domain = { objectClassName: 'domain', ldhName: 'example.com' }
-  const registry = {
-    ...domain, entities: [{ ...entity, publicIds: [{ type: 'IANA Registrar ID', identifier: '1697' }],
-      vcardArray: ['vcard', [['fn', {}, 'text', 'DNSPod, Inc.']]] }],
-  }
-  const registrar = {
-    ...domain, registryRaw: registry, rdapSource: 'registrar',
-    entities: [{ ...entity, publicIds: [{ type: 'IANA Registrar ID', id: 1234 }],
-      links: [{ rel: 'about', href: 'https://rdap.dnspod.com' }] }],
-  }
-  const parsed = parseRDAPResponse(registrar, registry)
-  assert.equal(parsed.registrar, undefined)
-  assert.equal(parsed.registrar_iana_id, '1234')
-  assert.equal(parseRDAPResponse({ ...registrar, entities: [] }).registrar, undefined)
-  assert.equal(parseRDAPResponse(registrar, domain).registrar, undefined)
-  assert.equal(parseRDAPResponse(domain, { ...registry, ldhName: 'other.com' }).registrar, undefined)
-})
-
-test('IDN fallback accepts matching Unicode and ASCII domains and ignores malformed vCard data', () => {
-  const domain = { objectClassName: 'domain', ldhName: 'xn--fiq228c.com' }
-  const registry = (properties: unknown) => ({
-    objectClassName: 'domain', unicodeName: '中文.com',
-    entities: [{ objectClassName: 'entity', roles: ['registrar'], vcardArray: ['vcard', properties] }],
-  })
-  assert.equal(parseRDAPResponse(domain, registry(null)).registrar, undefined)
-  const properties = [[null, {}, 'text', 'ignored'], ['fn', {}, 'text', 'Example Registrar']]
-  assert.equal(parseRDAPResponse(domain, registry(properties)).registrar, 'Example Registrar')
-  const malformed = registry(properties)
-  Object.assign(malformed.entities[0], { roles: 'registrar' })
-  assert.equal(parseRDAPResponse(domain, malformed).registrar, undefined)
 })

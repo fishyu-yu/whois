@@ -1,10 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * RDAP数据解析器
  * 将RDAP响应转换为统一的WHOIS格式
  */
 
-import { domainToASCII } from 'node:url';
-import type { RDAPResponse, RDAPEntity, RDAPEvent } from './rdap-client';
+import { RDAPResponse, RDAPEntity, RDAPEvent } from './rdap-client';
 
 export interface ParsedRDAPData {
   domain_name?: string;
@@ -92,7 +92,6 @@ function parseVCard(vcardArray: any[]): any {
   }
 
   const properties = vcardArray[1];
-  if (!Array.isArray(properties)) return {};
   const result: any = {};
 
   const toText = (value: any): string => {
@@ -112,7 +111,7 @@ function parseVCard(vcardArray: any[]): any {
   };
 
   for (const prop of properties) {
-    if (!Array.isArray(prop) || prop.length < 4 || typeof prop[0] !== 'string') continue;
+    if (!Array.isArray(prop) || prop.length < 4) continue;
 
     const [name, params, , value] = prop;
     
@@ -171,14 +170,14 @@ function parseVCard(vcardArray: any[]): any {
  * 根据角色查找实体
  */
 function findEntityByRole(entities: RDAPEntity[] | undefined, role: string): RDAPEntity | undefined {
-  if (!Array.isArray(entities)) return undefined;
+  if (!entities) return undefined;
 
   const pending = [...entities];
   while (pending.length > 0) {
     const entity = pending.shift();
     if (!entity) continue;
-    if (Array.isArray(entity.roles) && entity.roles.includes(role)) return entity;
-    if (Array.isArray(entity.entities)) pending.push(...entity.entities);
+    if (entity.roles?.includes(role)) return entity;
+    if (entity.entities?.length) pending.push(...entity.entities);
   }
 
   return undefined;
@@ -252,27 +251,10 @@ function parseEvents(events: RDAPEvent[] | undefined): { [key: string]: string }
   return result;
 }
 
-function getRegistrarIanaId(entity: RDAPEntity): string | undefined {
-  if (!Array.isArray(entity.publicIds)) return undefined;
-  for (const pid of entity.publicIds) {
-    if (!pid || typeof pid !== 'object') continue;
-    const type = String(pid.type || '').toLowerCase();
-    if (!type.includes('iana') || !type.includes('registrar')) continue;
-    const identifier = String(pid.identifier || pid.id || '').trim();
-    if (identifier) return identifier;
-  }
-}
-
-function sameRDAPDomain(left: RDAPResponse, right: RDAPResponse): boolean {
-  const normalize = (record: RDAPResponse) => domainToASCII(record.ldhName || record.unicodeName || '');
-  const name = normalize(left);
-  return Boolean(name && name === normalize(right));
-}
-
 /**
- * 解析 RDAP 响应，允许调用方提供已验证属于同一域名的注册局记录。
+ * 解析RDAP响应
  */
-export function parseRDAPResponse(rdapData: RDAPResponse, registryRaw?: RDAPResponse): ParsedRDAPData {
+export function parseRDAPResponse(rdapData: RDAPResponse): ParsedRDAPData {
   const result: ParsedRDAPData = {};
 
   // 基本域名信息
@@ -330,8 +312,16 @@ export function parseRDAPResponse(rdapData: RDAPResponse, registryRaw?: RDAPResp
         }
       }
       // 解析注册商 IANA ID（部分 RDAP 在 publicIds 中提供）
-      const ianaId = getRegistrarIanaId(registrarEntity);
-      if (ianaId) result.registrar_iana_id = ianaId;
+      if (!result.registrar_iana_id && Array.isArray(registrarEntity.publicIds)) {
+        for (const pid of registrarEntity.publicIds) {
+          if (!pid || typeof pid !== 'object') continue;
+          const t = String((pid as any).type || '').toLowerCase();
+          if (t.includes('iana') && t.includes('registrar')) {
+            result.registrar_iana_id = String((pid as any).identifier || (pid as any).id || '').trim();
+            if (result.registrar_iana_id) break;
+          }
+        }
+      }
     }
 
     // 查找注册人
@@ -371,19 +361,6 @@ export function parseRDAPResponse(rdapData: RDAPResponse, registryRaw?: RDAPResp
       }
       if (abuseInfo.phone) {
         result.registrar_abuse_contact_phone = abuseInfo.phone;
-      }
-    }
-  }
-
-  // DNSPod 等注册商可能只返回 IANA ID。仅补名称，保留注册商自身的联系人和其他字段。
-  if (!result.registrar && registryRaw && registryRaw.objectClassName === 'domain' &&
-      sameRDAPDomain(rdapData, registryRaw)) {
-    const registryRegistrar = findEntityByRole(registryRaw.entities, 'registrar');
-    if (registryRegistrar?.vcardArray) {
-      const registryId = getRegistrarIanaId(registryRegistrar);
-      if (!result.registrar_iana_id || !registryId || registryId === result.registrar_iana_id) {
-        const info = parseVCard(registryRegistrar.vcardArray);
-        result.registrar = info.name || info.organization;
       }
     }
   }

@@ -181,49 +181,6 @@ test('automatic and forced RDAP query the registry domain before an authoritativ
   }
 })
 
-test('auto and RDAP keep the registry name when the DNSPod referral omits its vCard', async t => {
-  const query = 'example.xyz'
-  const domain = { objectClassName: 'domain', ldhName: query }
-  const entity = {
-    objectClassName: 'entity', roles: ['registrar'],
-    publicIds: [{ type: 'IANA Registrar ID', identifier: '1697' }],
-  }
-  const href = `https://registrar.example/domain/${query}`
-  const registry = {
-    ...domain, links: [{ rel: 'related', type: 'application/rdap+json', href }],
-    entities: [{ ...entity, vcardArray: ['vcard', [['fn', {}, 'text', 'DNSPod, Inc.']]] }],
-  }
-  const registrar = {
-    ...domain, entities: [{
-      ...entity, port43: 'whois.registrar.example',
-      entities: [{ objectClassName: 'entity', roles: ['abuse'],
-        vcardArray: ['vcard', [['email', {}, 'text', 'abuse@example.test']]] }],
-    }],
-  }
-  const urls: string[] = []
-  t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
-    const url = String(input)
-    if (url.includes('data.iana.org')) return Response.json({ services: [] })
-    urls.push(url)
-    return Response.json(url === href ? registrar : registry)
-  })
-
-  for (const source of ['auto', 'rdap', 'auto']) {
-    const response = await post(query, source)
-    assert.equal(response.status, 200)
-    const { data } = await response.json()
-    assert.equal(data.dataSource, 'rdap-registrar')
-    assert.equal(data.parsed.registrar, 'DNSPod, Inc.')
-    assert.equal(data.parsed.registrar_iana_id, '1697')
-    assert.equal(data.parsed.registrar_abuse_contact_email, 'abuse@example.test')
-    assert.equal(data.parsed.registrar_whois_server, 'whois.registrar.example')
-    assert.match(data.raw, /^Registrar: DNSPod, Inc\.$/m)
-    assert.deepEqual(data.rdapRegistryRaw, registry)
-    assert.deepEqual(data.rdapRegistrarRaw, registrar)
-  }
-  assert.equal(urls.length, 2, 'cached queries should not repeat the registry or registrar request')
-})
-
 test('bare public suffixes and invalid subdomain labels are rejected without upstream requests', async () => {
   const count = requests.length
   for (const input of ['edu.kg', 'co.uk', 'b.ck', '-bad.qq.com', `${'中'.repeat(60)}.qq.com`]) {

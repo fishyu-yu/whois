@@ -81,9 +81,6 @@ API 不接受搜索框专用的 `/baidu.cn` 形式站内路径。
 
 域名 RDAP 和 WHOIS 均可能跟随注册商转介。
 注册商补充查询失败时，保留已经取得的有效注册局记录。
-如果注册商 RDAP 缺少名称，系统会尝试从同一域名的注册局记录中
-补全 `data.parsed.registrar`。双方的 IANA ID 冲突时不补全。
-此时来源仍为 `rdap-registrar`，两份原始 RDAP 响应均保持不变。
 `registrar` 不保证一定返回注册商数据；实际来源由响应中的
 `data.dataSource` 表示。
 

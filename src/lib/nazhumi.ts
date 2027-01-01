@@ -49,9 +49,6 @@ export function parsePricingInput(body: unknown): PricingInput {
 interface Identity { ids: string[]; names: string[]; hosts?: string[] }
 const identities = new Map<string, Identity>(Object.entries({
   aliyun: { ids: ['420', '1599'], names: ['Alibaba Cloud Computing (Beijing) Co., Ltd.', 'Alibaba Cloud Computing Ltd. d/b/a HiChina (www.net.cn)', '阿里云计算有限公司（万网）', '阿里云计算有限公司'], hosts: ['net.cn', 'aliyun.com'] },
-  // Tencent lists DNSPod as a registrar (https://cloud.tencent.com/document/faq/242/18622).
-  // The RDAP hosts are shared and only corroborate an independently matched name or ID.
-  tencent: { ids: ['1697'], names: ['DNSPod, Inc.', '烟台帝思普网络科技有限公司'], hosts: ['dnspod.cn', 'dnspod.com', 'rdap.dnspod.cn', 'rdap.dnspod.com'] },
   west: { ids: ['1556'], names: ['Chengdu West Dimension Digital Technology Co., Ltd.', '成都西维数码科技有限公司'] },
   xinnet: { ids: ['120'], names: ['Xin Net Technology Corporation'] },
   ename: { ids: ['1331'], names: ['eName Technology Co., Ltd.'] },
